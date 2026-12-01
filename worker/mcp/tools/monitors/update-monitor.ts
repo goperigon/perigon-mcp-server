@@ -14,13 +14,17 @@ import {
   monitorClassificationType,
   monitorDataSchemaArgs,
   monitorEntityGroupArgs,
+  monitorInstagramQueryArgs,
   monitorLinkedInQueryArgs,
   monitorNewsletterConfigArgs,
+  monitorPodcastQueryArgs,
   monitorQueryArgs,
   monitorRedditQueryArgs,
   monitorSchedulePolicyArgs,
   monitorSocialQueryFieldNames,
+  monitorTikTokQueryArgs,
   monitorXQueryArgs,
+  monitorYoutubeQueryArgs,
   unavailableSocialQueryFields
 } from "../schemas/monitors";
 import { toolResult } from "../utils/formatting";
@@ -99,6 +103,30 @@ const updateMonitorArgsWithSocial = updateMonitorArgs.extend({
     .optional()
     .describe(
       "Replacement LinkedIn query. Pass null to stop monitoring LinkedIn; omit to keep the current LinkedIn query."
+    ),
+  instagramQuery: monitorInstagramQueryArgs()
+    .nullable()
+    .optional()
+    .describe(
+      "Replacement Instagram query. Pass null to stop monitoring Instagram; omit to keep current."
+    ),
+  tiktokQuery: monitorTikTokQueryArgs()
+    .nullable()
+    .optional()
+    .describe(
+      "Replacement TikTok query. Pass null to stop monitoring TikTok; omit to keep current."
+    ),
+  podcastQuery: monitorPodcastQueryArgs()
+    .nullable()
+    .optional()
+    .describe(
+      "Replacement podcast query. Pass null to stop monitoring podcasts; omit to keep current."
+    ),
+  youtubeQuery: monitorYoutubeQueryArgs()
+    .nullable()
+    .optional()
+    .describe(
+      "Replacement YouTube query. Pass null to stop monitoring YouTube; omit to keep current."
     )
 });
 
@@ -126,6 +154,10 @@ export function updateMonitor(
         xQuery,
         redditQuery,
         linkedInQuery,
+        instagramQuery,
+        tiktokQuery,
+        podcastQuery,
+        youtubeQuery,
         ...fields
       } = args;
       let utcSchedulePolicy: MonitorUpdateRequest["schedulePolicy"] | undefined;
@@ -166,7 +198,15 @@ export function updateMonitor(
         ...(query === undefined
           ? {}
           : { query: query === null ? null : buildMonitorQuery(query) }),
-        ...buildSocialQueries({ xQuery, redditQuery, linkedInQuery }),
+        ...buildSocialQueries({
+          xQuery,
+          redditQuery,
+          linkedInQuery,
+          instagramQuery,
+          tiktokQuery,
+          podcastQuery,
+          youtubeQuery
+        }),
         ...(schedulePolicy === undefined ? {} : { schedulePolicy: utcSchedulePolicy })
       };
 

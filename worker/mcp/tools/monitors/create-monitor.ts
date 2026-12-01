@@ -11,13 +11,17 @@ import {
   monitorClassificationType,
   monitorDataSchemaArgs,
   monitorEntityGroupArgs,
+  monitorInstagramQueryArgs,
   monitorLinkedInQueryArgs,
   monitorNewsletterConfigArgs,
+  monitorPodcastQueryArgs,
   monitorQueryArgs,
   monitorRedditQueryArgs,
   monitorSchedulePolicyArgs,
   monitorSocialQueryFieldNames,
+  monitorTikTokQueryArgs,
   monitorXQueryArgs,
+  monitorYoutubeQueryArgs,
   unavailableSocialQueryFields
 } from "../schemas/monitors";
 import { toolResult } from "../utils/formatting";
@@ -98,7 +102,19 @@ const createMonitorArgsWithSocial = createMonitorArgs.extend({
     .optional()
     .describe(
       "Track LinkedIn posts matching this keyword search and/or author, member, or company filters."
-    )
+    ),
+  instagramQuery: monitorInstagramQueryArgs()
+    .optional()
+    .describe("Track Instagram posts and reels matching these keywords."),
+  tiktokQuery: monitorTikTokQueryArgs()
+    .optional()
+    .describe("Track TikTok videos and photo posts matching these keywords."),
+  podcastQuery: monitorPodcastQueryArgs()
+    .optional()
+    .describe("Track podcast episodes matching this transcript/title query."),
+  youtubeQuery: monitorYoutubeQueryArgs()
+    .optional()
+    .describe("Track YouTube videos (and optionally Shorts) matching this query.")
 });
 
 /** Adds the social query fields for the organization's social sources. */
@@ -118,10 +134,29 @@ export function createMonitor(
 ): (args: CreateMonitorInput) => Promise<CallToolResult> {
   return async (args: CreateMonitorInput): Promise<CallToolResult> => {
     try {
-      const { query, xQuery, redditQuery, linkedInQuery, ...fields } = args;
-      if (!query && !xQuery && !redditQuery && !linkedInQuery) {
+      const {
+        query,
+        xQuery,
+        redditQuery,
+        linkedInQuery,
+        instagramQuery,
+        tiktokQuery,
+        podcastQuery,
+        youtubeQuery,
+        ...fields
+      } = args;
+      if (
+        !query &&
+        !xQuery &&
+        !redditQuery &&
+        !linkedInQuery &&
+        !instagramQuery &&
+        !tiktokQuery &&
+        !podcastQuery &&
+        !youtubeQuery
+      ) {
         return toolResult(
-          "Error: Provide query and/or at least one social query (xQuery, redditQuery, linkedInQuery)."
+          "Error: Provide query and/or at least one social query (xQuery, redditQuery, linkedInQuery, instagramQuery, tiktokQuery, podcastQuery, youtubeQuery)."
         );
       }
 
@@ -159,7 +194,15 @@ export function createMonitor(
         ...fields,
         dataSchema: ensured.dataSchema,
         ...(query ? { query: buildMonitorQuery(query) } : {}),
-        ...buildSocialQueries<never>({ xQuery, redditQuery, linkedInQuery }),
+        ...buildSocialQueries<never>({
+          xQuery,
+          redditQuery,
+          linkedInQuery,
+          instagramQuery,
+          tiktokQuery,
+          podcastQuery,
+          youtubeQuery
+        }),
         schedulePolicy: utcSchedulePolicy
       };
       const result = await perigon.createMonitor(body);

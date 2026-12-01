@@ -16,9 +16,12 @@ MCP prompts (when the host supports them) align with these workflows: `entity_de
 - Top AI posts in r/technology this week → `search_reddit_posts`, `subreddit=technology`, `sort=TOP`, `time=WEEK`.
 - LinkedIn posts about AI funding this week → `search_linkedin_posts`, `query=AI AND funding`, `datePosted=PAST_WEEK`, `sortBy=DATE_POSTED`.
 - Recent posts by a company or person on LinkedIn → use a supplied or verified LinkedIn URL with `get_linkedin_company_posts` or `get_linkedin_person_activity`.
+- Instagram reels or TikTok videos mentioning a product → `search_instagram_posts` or `search_tiktok_posts` with `keywords=["AI glasses"]`, `matchMode=ALL_WORDS` (or `EXACT_PHRASE`), and `offset` for pagination.
+- Recent English podcast episodes discussing custom silicon → `search_podcast_episodes` with `query=("custom silicon" OR ASIC) AND inference`, `language=en`, `minDurationSec=600`, `sort=POSTED_AT`.
+- Recent YouTube coverage of semiconductor earnings → `search_youtube_videos` with `query="semiconductor earnings" OR "data center demand"`, `uploadDate=THIS_WEEK`, `type=VIDEOS` (or `SHORTS` for short clips, noting Shorts omit descriptions and publish dates).
 - Compare news and social discussion → search each source independently, cite returned evidence, and distinguish sample themes from measured news statistics. Do not claim comprehensive social coverage or a social sentiment score that the tools did not return.
 
-Social access depends on the organization's source entitlements. Social searches consume a separate social quota if the plan has one, otherwise the news request quota; these tools cannot post or message on the user's behalf.
+Social access depends on the organization's source entitlements (all 7 channels are included on credit plans). On credit plans, social searches deduct credits per request; on legacy plans, they consume a separate social quota if present or the news request quota. These tools cannot post or message on the user's behalf.
 
 ## Updated research examples
 

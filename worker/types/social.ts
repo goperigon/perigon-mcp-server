@@ -8,10 +8,12 @@ export interface SocialSearchResult<T> {
   status: number;
   numResults: number;
   results: T[];
-  /** Cursor-paginated endpoints (X, Reddit, LinkedIn feeds). */
+  /** Cursor-paginated endpoints (X, Reddit, LinkedIn feeds, YouTube). */
   nextCursor?: string | null;
-  /** Page-paginated endpoints (LinkedIn post search). */
+  /** Page-paginated endpoints (LinkedIn post search, Podcasts). */
   nextPage?: number | null;
+  /** Offset-paginated endpoints (Instagram, TikTok). */
+  nextOffset?: number | null;
 }
 
 export type XSearchType = "TOP" | "LATEST" | "MEDIA";
@@ -165,4 +167,121 @@ export interface SocialLinkedInFeedPost {
     likes?: number | null;
   } | null;
   reactionText?: string | null;
+}
+
+export type KeywordPostMatchMode = "ALL_WORDS" | "EXACT_PHRASE";
+
+export interface KeywordPostSearchParams {
+  keywords: string[];
+  matchMode?: KeywordPostMatchMode;
+  from?: string;
+  to?: string;
+  offset?: number;
+  limit?: number;
+}
+
+export type InstagramPostSearchParams = KeywordPostSearchParams;
+export type TikTokPostSearchParams = KeywordPostSearchParams;
+
+export interface SocialKeywordPost {
+  id: string;
+  platformId: string;
+  url: string;
+  platformType?: string | null;
+  profileHandle?: string | null;
+  profileDisplayName?: string | null;
+  profileVerified?: boolean | null;
+  profileFollowersCount?: number | null;
+  caption?: string | null;
+  hashtags?: string[] | null;
+  transcript?: string | null;
+  onScreenText?: string[] | null;
+  audioTitle?: string | null;
+  audioAuthor?: string | null;
+  viewsCount?: number | null;
+  likesCount?: number | null;
+  commentsCount?: number | null;
+  sharesCount?: number | null;
+  publishedAt?: string | null;
+  thumbnailUrl?: string | null;
+}
+
+export type SocialInstagramPost = SocialKeywordPost;
+export type SocialTikTokPost = SocialKeywordPost;
+
+export type PodcastEpisodeSort = "POSTED_AT" | "RELEVANCE";
+
+export interface PodcastEpisodeSearchParams {
+  q: string;
+  from?: string;
+  to?: string;
+  language?: string;
+  podcastIds?: string[];
+  categoryIds?: string[];
+  minDurationSec?: number;
+  sort?: PodcastEpisodeSort;
+  page?: number;
+}
+
+export interface SocialPodcastEpisodeHighlight {
+  field: "TRANSCRIPT" | "TITLE" | "DESCRIPTION";
+  text: string;
+}
+
+export interface SocialPodcastEpisode {
+  id: string;
+  title?: string | null;
+  url?: string | null;
+  audioUrl?: string | null;
+  imageUrl?: string | null;
+  postedAt?: string | null;
+  durationSec?: number | null;
+  podcast?: {
+    id: string;
+    name?: string | null;
+    url?: string | null;
+  } | null;
+  appleUrl?: string | null;
+  spotifyUrl?: string | null;
+  youtubeUrl?: string | null;
+  summary?: string | null;
+  hosts?: string[] | null;
+  guests?: string[] | null;
+  highlights?: SocialPodcastEpisodeHighlight[] | null;
+}
+
+export type YoutubeUploadDate =
+  | "TODAY"
+  | "THIS_WEEK"
+  | "THIS_MONTH"
+  | "THIS_YEAR";
+export type YoutubeSort = "RELEVANCE" | "POPULAR";
+export type YoutubeVideoType = "VIDEOS" | "SHORTS";
+
+export interface YoutubeVideoSearchParams {
+  q: string;
+  uploadDate?: YoutubeUploadDate;
+  sort?: YoutubeSort;
+  type?: YoutubeVideoType;
+  cursor?: string;
+}
+
+export interface SocialYoutubeVideo {
+  id: string;
+  url: string;
+  title?: string | null;
+  description?: string | null;
+  thumbnailUrl?: string | null;
+  publishedAt?: string | null;
+  publishedTimeText?: string | null;
+  durationSec?: number | null;
+  viewCount?: number | null;
+  likeCount?: number | null;
+  isShort: boolean;
+  channel?: {
+    id: string;
+    name?: string | null;
+    handle?: string | null;
+    url?: string | null;
+  } | null;
 }

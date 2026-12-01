@@ -1,0 +1,117 @@
+import { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import { z } from "zod";
+import { Perigon } from "../../../lib/perigon";
+import type { SocialYoutubeVideo } from "../../../types/social";
+import { ToolCallback, ToolDefinition } from "../types";
+import { noResults, toolResult } from "../utils/formatting";
+import { createErrorMessage } from "../utils/error-handling";
+import {
+  cursorFooter,
+  formatMetrics,
+  resultHeader,
+  SOCIAL_QUOTA_NOTE,
+  truncateText,
+} from "./formatting";
+
+export const youtubeVideosArgs = z.object({
+  query: z
+    .string()
+    .trim()
+    .min(1)
+    .describe(
+      'YouTube search syntax: terms, quoted phrases, OR, -term exclusions, and intitle:. Does not support AND or parentheses grouping.',
+    ),
+  uploadDate: z
+    .enum(["TODAY", "THIS_WEEK", "THIS_MONTH", "THIS_YEAR"])
+    .optional()
+    .describe("Only videos uploaded within this window. Omit for any time."),
+  sort: z
+    .enum(["RELEVANCE", "POPULAR"])
+    .optional()
+    .describe("RELEVANCE (default) or POPULAR. YouTube search cannot sort by upload date."),
+  type: z
+    .enum(["VIDEOS", "SHORTS"])
+    .optional()
+    .describe(
+      "VIDEOS (default): exact publish dates and full descriptions. SHORTS: only id, title, URL, and view count.",
+    ),
+  cursor: z
+    .string()
+    .optional()
+    .describe("Pass nextCursor from a previous call's output with identical filters."),
+});
+
+function formatYoutubeVideo(video: SocialYoutubeVideo): string {
+  const attrs = [
+    `id="${video.id}"`,
+    `url="${video.url}"`,
+    `type="${video.isShort ? "short" : "video"}"`,
+    video.publishedAt ? `published_at="${video.publishedAt}"` : null,
+    !video.publishedAt && video.publishedTimeText
+      ? `published="${video.publishedTimeText}"`
+      : null,
+    video.durationSec != null ? `duration_sec="${video.durationSec}"` : null,
+  ].filter(Boolean);
+  const lines = [`<youtube_video ${attrs.join(" ")}>`];
+  lines.push(`Title: ${video.title ?? "N/A"}`);
+  if (video.channel) {
+    const handle = video.channel.handle ? `@${video.channel.handle}` : null;
+    lines.push(
+      `Channel: ${video.channel.name ?? handle ?? video.channel.id}${handle && video.channel.name ? ` (${handle})` : ""}${video.channel.url ? ` ${video.channel.url}` : ""}`,
+    );
+  }
+  if (video.description?.trim()) {
+    lines.push(`Description: ${truncateText(video.description)}`);
+  }
+  lines.push(
+    `Engagement: ${formatMetrics([
+      ["views", video.viewCount],
+      ["likes", video.likeCount],
+    ])}`,
+  );
+  lines.push(`</youtube_video>`);
+  return lines.join("\n");
+}
+
+export function searchYoutubeVideos(
+  perigon: Perigon,
+): ToolCallback<typeof youtubeVideosArgs> {
+  return async ({
+    query,
+    ...rest
+  }: z.infer<typeof youtubeVideosArgs>): Promise<CallToolResult> => {
+    try {
+      const result = await perigon.searchYoutubeVideos({
+        q: query,
+        ...rest,
+      });
+      if (result.results.length === 0 && !result.nextCursor) return noResults;
+      return toolResult(
+        [
+          resultHeader(result, "YouTube videos"),
+          ...result.results.map(formatYoutubeVideo),
+          cursorFooter(result),
+        ].join("\n\n"),
+      );
+    } catch (error) {
+      console.error("Error searching YouTube videos:", error);
+      return toolResult(
+        `Error: Failed to search YouTube videos: ${await createErrorMessage(error)}`,
+      );
+    }
+  };
+}
+
+export const youtubeVideosTool = {
+  name: "search_youtube_videos",
+  title: "Search YouTube videos",
+  description: `Search YouTube videos or Shorts by keyword. Videos include exact publish dates and full descriptions; Shorts return only id, title, URL, and view count. Transcripts are not included. ${SOCIAL_QUOTA_NOTE}`,
+  parameters: youtubeVideosArgs,
+  annotations: {
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: false,
+    openWorldHint: true,
+  },
+  createHandler: (perigon: Perigon) => searchYoutubeVideos(perigon),
+} satisfies ToolDefinition<typeof youtubeVideosArgs>;

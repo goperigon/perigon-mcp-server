@@ -128,6 +128,10 @@ const ALL_METHODS = [
   "searchLinkedInPosts",
   "getLinkedInPersonActivity",
   "getLinkedInCompanyPosts",
+  "searchInstagramPosts",
+  "searchTikTokPosts",
+  "searchPodcastEpisodes",
+  "searchYoutubeVideos",
 ] as const;
 
 type MockedMethod = (typeof ALL_METHODS)[number];

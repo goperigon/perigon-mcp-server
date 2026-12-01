@@ -138,10 +138,22 @@ describe("resolveSocialToolsForSession", () => {
       "get_linkedin_person_activity",
       "search_linkedin_posts",
     ]);
+    expect(
+      resolveSocialToolsForSession([SocialSource.INSTAGRAM], null),
+    ).toEqual(["search_instagram_posts"]);
+    expect(resolveSocialToolsForSession([SocialSource.TIKTOK], null)).toEqual([
+      "search_tiktok_posts",
+    ]);
+    expect(resolveSocialToolsForSession([SocialSource.PODCAST], null)).toEqual([
+      "search_podcast_episodes",
+    ]);
+    expect(resolveSocialToolsForSession([SocialSource.YOUTUBE], null)).toEqual([
+      "search_youtube_videos",
+    ]);
   });
 
   test("unknown future sources are ignored", () => {
-    expect(resolveSocialToolsForSession(["TIKTOK"], null)).toEqual([]);
+    expect(resolveSocialToolsForSession(["BLUESKY"], null)).toEqual([]);
   });
 
   test("?tools= filter narrows the allowed social tools", () => {

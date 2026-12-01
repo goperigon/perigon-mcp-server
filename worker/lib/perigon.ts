@@ -30,17 +30,25 @@ import {
   WatchlistDto,
 } from "../types/platform";
 import {
+  InstagramPostSearchParams,
   LinkedInCompanyPostsType,
   LinkedInFeedParams,
   LinkedInPersonActivityType,
   LinkedInPostSearchParams,
+  PodcastEpisodeSearchParams,
   RedditPostSearchParams,
+  SocialInstagramPost,
   SocialLinkedInFeedPost,
   SocialLinkedInPost,
+  SocialPodcastEpisode,
   SocialRedditPost,
   SocialSearchResult,
+  SocialTikTokPost,
   SocialXPost,
+  SocialYoutubeVideo,
+  TikTokPostSearchParams,
   XPostSearchParams,
+  YoutubeVideoSearchParams,
 } from "../types/social";
 import { typedFetch } from "./typed-fetch";
 
@@ -1199,6 +1207,30 @@ export class Perigon extends V1Api {
     params: LinkedInFeedParams<LinkedInCompanyPostsType>,
   ): Promise<SocialSearchResult<SocialLinkedInFeedPost>> {
     return await this.socialFetch("/linkedin/companies/posts", { ...params });
+  }
+
+  async searchInstagramPosts(
+    params: InstagramPostSearchParams,
+  ): Promise<SocialSearchResult<SocialInstagramPost>> {
+    return await this.socialFetch("/instagram/posts", { ...params });
+  }
+
+  async searchTikTokPosts(
+    params: TikTokPostSearchParams,
+  ): Promise<SocialSearchResult<SocialTikTokPost>> {
+    return await this.socialFetch("/tiktok/posts", { ...params });
+  }
+
+  async searchPodcastEpisodes(
+    params: PodcastEpisodeSearchParams,
+  ): Promise<SocialSearchResult<SocialPodcastEpisode>> {
+    return await this.socialFetch("/podcasts/episodes", { ...params });
+  }
+
+  async searchYoutubeVideos(
+    params: YoutubeVideoSearchParams,
+  ): Promise<SocialSearchResult<SocialYoutubeVideo>> {
+    return await this.socialFetch("/youtube/videos", { ...params });
   }
 
   // ── Article refresh (/v1/articles/refresh) — read-only per plan ────────

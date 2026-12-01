@@ -372,7 +372,7 @@ describe("monitor eventType field", () => {
 });
 
 describe("monitor social channels", () => {
-  const ALL_SOURCES = [SocialSource.X, SocialSource.REDDIT, SocialSource.LINKEDIN];
+  const ALL_SOURCES = Object.values(SocialSource);
   const { query: _query, ...socialOnlyBase } = baseCreateInput;
   const perigon = () => new Perigon("test-key", undefined, emptyMcpTelemetryHeaders);
 
@@ -468,7 +468,7 @@ describe("monitor social channels", () => {
     );
 
     expect(text(result)).toBe(
-      "Error: Provide query and/or at least one social query (xQuery, redditQuery, linkedInQuery)."
+      "Error: Provide query and/or at least one social query (xQuery, redditQuery, linkedInQuery, instagramQuery, tiktokQuery, podcastQuery, youtubeQuery)."
     );
     expect(requests).toHaveLength(0);
   });
@@ -509,6 +509,42 @@ describe("monitor social channels", () => {
 
     expect(requests[0].body).toEqual({
       redditQuery: { version: "V1", query: "artemis" }
+    });
+  });
+
+  test("creates a monitor with Instagram, TikTok, Podcast, and YouTube queries", async () => {
+    const requests = captureRequests({ data: monitorDto });
+    await createMonitor(perigon())(
+      buildCreateMonitorArgs(ALL_SOURCES).parse({
+        ...socialOnlyBase,
+        instagramQuery: { keywords: ["AI glasses"], matchMode: "EXACT_PHRASE" },
+        tiktokQuery: { keywords: ["Rivian charging"] },
+        podcastQuery: { query: '"custom silicon" AND inference', language: "en" },
+        youtubeQuery: { query: '"earnings call" OR guidance', includeShorts: true }
+      })
+    );
+
+    expect(requests[0].body).toMatchObject({
+      instagramQuery: {
+        version: 1,
+        keywords: ["AI glasses"],
+        matchMode: "EXACT_PHRASE"
+      },
+      tiktokQuery: {
+        version: 1,
+        keywords: ["Rivian charging"],
+        matchMode: "ALL_WORDS"
+      },
+      podcastQuery: {
+        version: "V1",
+        query: '"custom silicon" AND inference',
+        language: "en"
+      },
+      youtubeQuery: {
+        version: "V1",
+        query: '"earnings call" OR guidance',
+        includeShorts: true
+      }
     });
   });
 

@@ -151,11 +151,46 @@ export interface MonitorLinkedInQuery {
   authorIndustry?: number[] | null;
 }
 
+export type MonitorKeywordMatchMode = "ALL_WORDS" | "EXACT_PHRASE";
+
+/** Keyword-based monitor query for Instagram posts and reels. */
+export interface MonitorInstagramQuery {
+  version: number;
+  keywords?: string[] | null;
+  matchMode?: MonitorKeywordMatchMode | null;
+}
+
+/** Keyword-based monitor query for TikTok videos and photo posts. */
+export interface MonitorTikTokQuery {
+  version: number;
+  keywords?: string[] | null;
+  matchMode?: MonitorKeywordMatchMode | null;
+}
+
+/** Transcript/title/description monitor query for podcast episodes. */
+export interface MonitorPodcastQuery {
+  version: "V1";
+  query: string;
+  language?: string | null;
+}
+
+/** YouTube search monitor query for videos and optional Shorts. */
+export interface MonitorYoutubeQuery {
+  version: "V1";
+  query: string;
+  language?: string | null;
+  includeShorts?: boolean;
+}
+
 /** `Removal` is `null` on updates, where `null` stops monitoring that channel. */
 export interface MonitorSocialQueries<Removal extends null = never> {
   xQuery?: MonitorXQuery | Removal;
   redditQuery?: MonitorRedditQuery | Removal;
   linkedInQuery?: MonitorLinkedInQuery | Removal;
+  instagramQuery?: MonitorInstagramQuery | Removal;
+  tiktokQuery?: MonitorTikTokQuery | Removal;
+  podcastQuery?: MonitorPodcastQuery | Removal;
+  youtubeQuery?: MonitorYoutubeQuery | Removal;
 }
 
 export interface MonitorCreateRequest extends MonitorSocialQueries {
@@ -205,6 +240,10 @@ export interface MonitorDto {
   xQuery?: MonitorXQuery | null;
   redditQuery?: MonitorRedditQuery | null;
   linkedInQuery?: MonitorLinkedInQuery | null;
+  instagramQuery?: MonitorInstagramQuery | null;
+  tiktokQuery?: MonitorTikTokQuery | null;
+  podcastQuery?: MonitorPodcastQuery | null;
+  youtubeQuery?: MonitorYoutubeQuery | null;
   schedulePolicy: MonitorSchedulePolicy | null;
   watchlistId: number | null;
   contactPointIds: string[];

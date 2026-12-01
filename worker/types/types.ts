@@ -46,6 +46,10 @@ export enum SocialSource {
   X = "X",
   REDDIT = "REDDIT",
   LINKEDIN = "LINKEDIN",
+  INSTAGRAM = "INSTAGRAM",
+  TIKTOK = "TIKTOK",
+  PODCAST = "PODCAST",
+  YOUTUBE = "YOUTUBE",
 }
 
 /**

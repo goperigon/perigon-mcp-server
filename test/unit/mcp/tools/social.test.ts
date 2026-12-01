@@ -1,6 +1,10 @@
 import { describe, expect, spyOn, test } from "bun:test";
 import { HttpError } from "../../../../worker/types/types";
 import {
+  instagramPostsArgs,
+  searchInstagramPosts,
+} from "../../../../worker/mcp/tools/social/instagram-posts";
+import {
   getLinkedInCompanyPosts,
   getLinkedInPersonActivity,
   linkedInCompanyPostsArgs,
@@ -11,13 +15,25 @@ import {
   searchLinkedInPosts,
 } from "../../../../worker/mcp/tools/social/linkedin-posts";
 import {
+  podcastEpisodesArgs,
+  searchPodcastEpisodes,
+} from "../../../../worker/mcp/tools/social/podcast-episodes";
+import {
   redditPostsArgs,
   searchRedditPosts,
 } from "../../../../worker/mcp/tools/social/reddit-posts";
 import {
+  searchTikTokPosts,
+  tikTokPostsArgs,
+} from "../../../../worker/mcp/tools/social/tiktok-posts";
+import {
   searchXPosts,
   xPostsArgs,
 } from "../../../../worker/mcp/tools/social/x-posts";
+import {
+  searchYoutubeVideos,
+  youtubeVideosArgs,
+} from "../../../../worker/mcp/tools/social/youtube-videos";
 import {
   createMockPerigon,
   firstCallArgs,
@@ -270,5 +286,189 @@ describe("LinkedIn feeds", () => {
 
     expect(text(result)).toContain("Company does not exist.");
     errorSpy.mockRestore();
+  });
+});
+
+describe("search_instagram_posts", () => {
+  test("defaults matchMode to ALL_WORDS and formats transcript, on-screen text, and nextOffset", async () => {
+    const perigon = createMockPerigon({
+      searchInstagramPosts: async () => ({
+        status: 200,
+        numResults: 1,
+        nextOffset: 20,
+        results: [
+          {
+            id: "ig_1",
+            platformId: "C8xYz",
+            platformType: "reel",
+            url: "https://www.instagram.com/reel/C8xYz/",
+            publishedAt: "2026-11-28T18:22:00Z",
+            profileHandle: "techreviewer",
+            profileDisplayName: "Tech Reviewer",
+            profileVerified: true,
+            profileFollowersCount: 145000,
+            caption: "Hands-on with AI glasses",
+            transcript: "Battery life lasted eight hours.",
+            onScreenText: ["Battery test: 8 hours"],
+            hashtags: ["aiglasses"],
+            viewsCount: 82400,
+            likesCount: 5120,
+          },
+        ],
+      }),
+    });
+
+    const result = await searchInstagramPosts(perigon)(
+      instagramPostsArgs.parse({ keywords: ["AI glasses"] }),
+    );
+
+    expect(firstCallArgs<any>(perigon.searchInstagramPosts)).toEqual({
+      keywords: ["AI glasses"],
+      matchMode: "ALL_WORDS",
+    });
+    const output = text(result);
+    expect(output).toContain('<instagram_post id="ig_1"');
+    expect(output).toContain("Transcript: Battery life lasted eight hours.");
+    expect(output).toContain("On-screen text: Battery test: 8 hours");
+    expect(output).toContain("offset=20");
+  });
+});
+
+describe("search_tiktok_posts", () => {
+  test("passes matchMode and limit and formats TikTok post", async () => {
+    const perigon = createMockPerigon({
+      searchTikTokPosts: async () => ({
+        status: 200,
+        numResults: 1,
+        results: [
+          {
+            id: "tt_1",
+            platformId: "74410",
+            platformType: "video",
+            url: "https://www.tiktok.com/@evdaily/video/74410",
+            publishedAt: "2026-11-29T14:05:00Z",
+            profileHandle: "evdaily",
+            caption: "Charging test on the new update",
+            viewsCount: 194500,
+            sharesCount: 910,
+          },
+        ],
+      }),
+    });
+
+    const result = await searchTikTokPosts(perigon)(
+      tikTokPostsArgs.parse({
+        keywords: ["Rivian charging"],
+        matchMode: "EXACT_PHRASE",
+        limit: 10,
+      }),
+    );
+
+    expect(firstCallArgs<any>(perigon.searchTikTokPosts)).toEqual({
+      keywords: ["Rivian charging"],
+      matchMode: "EXACT_PHRASE",
+      limit: 10,
+    });
+    const output = text(result);
+    expect(output).toContain('<tiktok_post id="tt_1"');
+    expect(output).toContain("views 194500, shares 910");
+    expect(output).toContain("No more results.");
+  });
+});
+
+describe("search_podcast_episodes", () => {
+  test("maps query → q and formats podcast summary, highlights, and nextPage", async () => {
+    const perigon = createMockPerigon({
+      searchPodcastEpisodes: async () => ({
+        status: 200,
+        numResults: 1,
+        nextPage: 2,
+        results: [
+          {
+            id: "ep_1",
+            title: "AI Infrastructure in 2027",
+            url: "https://example.com/ep1",
+            postedAt: "2026-11-27T11:00:00Z",
+            durationSec: 3420,
+            podcast: { id: "pod_1", name: "Hardware Weekly" },
+            hosts: ["Alex Rivera"],
+            guests: ["Dana Chen"],
+            summary: "Discussion on custom ASICs.",
+            highlights: [
+              { field: "TRANSCRIPT", text: "...inference costs dropped 40%..." },
+            ],
+          },
+        ],
+      }),
+    });
+
+    const result = await searchPodcastEpisodes(perigon)(
+      podcastEpisodesArgs.parse({
+        query: '"custom silicon" AND inference',
+        language: "en",
+        minDurationSec: 900,
+      }),
+    );
+
+    expect(firstCallArgs<any>(perigon.searchPodcastEpisodes)).toEqual({
+      q: '"custom silicon" AND inference',
+      language: "en",
+      minDurationSec: 900,
+    });
+    const output = text(result);
+    expect(output).toContain('<podcast_episode id="ep_1"');
+    expect(output).toContain("Podcast: Hardware Weekly (id=pod_1)");
+    expect(output).toContain("[TRANSCRIPT] ...inference costs dropped 40%...");
+    expect(output).toContain("page=2");
+  });
+});
+
+describe("search_youtube_videos", () => {
+  test("maps query → q and formats video and Short metadata with nextCursor", async () => {
+    const perigon = createMockPerigon({
+      searchYoutubeVideos: async () => ({
+        status: 200,
+        numResults: 1,
+        nextCursor: "yt_next",
+        results: [
+          {
+            id: "vid_1",
+            url: "https://www.youtube.com/watch?v=vid_1",
+            isShort: false,
+            title: "Q4 Semiconductor Earnings",
+            description: "Full breakdown of Q4 results.",
+            publishedAt: "2026-11-28T16:00:00Z",
+            durationSec: 1140,
+            viewCount: 48200,
+            likeCount: 2150,
+            channel: {
+              id: "UC_1",
+              name: "Chip Analyst",
+              handle: "chipanalyst",
+            },
+          },
+        ],
+      }),
+    });
+
+    const result = await searchYoutubeVideos(perigon)(
+      youtubeVideosArgs.parse({
+        query: '"semiconductor earnings"',
+        uploadDate: "THIS_WEEK",
+        sort: "POPULAR",
+        type: "VIDEOS",
+      }),
+    );
+
+    expect(firstCallArgs<any>(perigon.searchYoutubeVideos)).toEqual({
+      q: '"semiconductor earnings"',
+      uploadDate: "THIS_WEEK",
+      sort: "POPULAR",
+      type: "VIDEOS",
+    });
+    const output = text(result);
+    expect(output).toContain('<youtube_video id="vid_1"');
+    expect(output).toContain("Channel: Chip Analyst (@chipanalyst)");
+    expect(output).toContain('cursor="yt_next"');
   });
 });

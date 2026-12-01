@@ -646,12 +646,83 @@ function hasLinkedInSearchScope(query: {
   );
 }
 
-type MonitorSocialQueryField = "xQuery" | "redditQuery" | "linkedInQuery";
+const monitorKeywordQueryArgs = (platform: string) =>
+  z.object({
+    keywords: z
+      .array(z.string().trim().min(1).max(100))
+      .min(1)
+      .max(20)
+      .describe(
+        `1-20 ${platform} keywords (OR across entries); matches captions, transcripts, on-screen text, and hashtags.`
+      ),
+    matchMode: z
+      .enum(["ALL_WORDS", "EXACT_PHRASE"])
+      .default("ALL_WORDS")
+      .describe(
+        "ALL_WORDS (default): all words in a keyword entry must appear. EXACT_PHRASE: words in order."
+      )
+  });
+
+export const monitorInstagramQueryArgs = () =>
+  monitorKeywordQueryArgs("Instagram");
+
+export const monitorTikTokQueryArgs = () => monitorKeywordQueryArgs("TikTok");
+
+export const monitorPodcastQueryArgs = () =>
+  z.object({
+    query: z
+      .string()
+      .trim()
+      .min(1)
+      .describe(
+        'Podcast transcript/title/description query (supports AND, OR, NOT, quotes, proximity "a b"~5, wildcards energ*).'
+      ),
+    language: z
+      .string()
+      .trim()
+      .regex(/^[A-Za-z]{2}$/, "language must be a two-letter ISO 639-1 code")
+      .optional()
+      .describe("Two-letter ISO 639-1 language code (e.g. en). Omit for all languages.")
+  });
+
+export const monitorYoutubeQueryArgs = () =>
+  z.object({
+    query: z
+      .string()
+      .trim()
+      .min(1)
+      .describe(
+        "YouTube search syntax: terms, phrases, OR, -term, intitle:. No AND or parentheses."
+      ),
+    language: z
+      .string()
+      .trim()
+      .regex(/^[A-Za-z]{2}$/, "language must be a two-letter ISO 639-1 code")
+      .optional()
+      .describe("Two-letter ISO 639-1 language code (e.g. en). Omit for all languages."),
+    includeShorts: z
+      .boolean()
+      .default(false)
+      .describe("Also monitor YouTube Shorts (separate search per run).")
+  });
+
+type MonitorSocialQueryField =
+  | "xQuery"
+  | "redditQuery"
+  | "linkedInQuery"
+  | "instagramQuery"
+  | "tiktokQuery"
+  | "podcastQuery"
+  | "youtubeQuery";
 
 const SOCIAL_QUERY_FIELDS: Record<SocialSource, MonitorSocialQueryField> = {
   [SocialSource.X]: "xQuery",
   [SocialSource.REDDIT]: "redditQuery",
-  [SocialSource.LINKEDIN]: "linkedInQuery"
+  [SocialSource.LINKEDIN]: "linkedInQuery",
+  [SocialSource.INSTAGRAM]: "instagramQuery",
+  [SocialSource.TIKTOK]: "tiktokQuery",
+  [SocialSource.PODCAST]: "podcastQuery",
+  [SocialSource.YOUTUBE]: "youtubeQuery"
 };
 
 /** Social query fields absent from `socialSources`, as a Zod `.omit()` mask. */
@@ -678,6 +749,12 @@ export interface MonitorSocialQueryInput<Removal extends null = never> {
   xQuery?: z.output<ReturnType<typeof monitorXQueryArgs>> | Removal;
   redditQuery?: z.output<ReturnType<typeof monitorRedditQueryArgs>> | Removal;
   linkedInQuery?: z.output<ReturnType<typeof monitorLinkedInQueryArgs>> | Removal;
+  instagramQuery?:
+    | z.output<ReturnType<typeof monitorInstagramQueryArgs>>
+    | Removal;
+  tiktokQuery?: z.output<ReturnType<typeof monitorTikTokQueryArgs>> | Removal;
+  podcastQuery?: z.output<ReturnType<typeof monitorPodcastQueryArgs>> | Removal;
+  youtubeQuery?: z.output<ReturnType<typeof monitorYoutubeQueryArgs>> | Removal;
 }
 
 /**
@@ -701,6 +778,30 @@ export function buildSocialQueries<Removal extends null = never>(
     result.linkedInQuery = input.linkedInQuery && {
       version: "V1",
       ...input.linkedInQuery
+    };
+  }
+  if (input.instagramQuery !== undefined) {
+    result.instagramQuery = input.instagramQuery && {
+      version: 1,
+      ...input.instagramQuery
+    };
+  }
+  if (input.tiktokQuery !== undefined) {
+    result.tiktokQuery = input.tiktokQuery && {
+      version: 1,
+      ...input.tiktokQuery
+    };
+  }
+  if (input.podcastQuery !== undefined) {
+    result.podcastQuery = input.podcastQuery && {
+      version: "V1",
+      ...input.podcastQuery
+    };
+  }
+  if (input.youtubeQuery !== undefined) {
+    result.youtubeQuery = input.youtubeQuery && {
+      version: "V1",
+      ...input.youtubeQuery
     };
   }
   return result;
