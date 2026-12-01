@@ -1,0 +1,149 @@
+import { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import { z } from "zod";
+import { Perigon } from "../../../lib/perigon";
+import type { SocialPodcastEpisode } from "../../../types/social";
+import { ToolCallback, ToolDefinition } from "../types";
+import { noResults, toolResult } from "../utils/formatting";
+import { createErrorMessage } from "../utils/error-handling";
+import {
+  pageFooter,
+  resultHeader,
+  SOCIAL_QUOTA_NOTE,
+  truncateText,
+} from "./formatting";
+
+export const podcastEpisodesArgs = z.object({
+  query: z
+    .string()
+    .trim()
+    .min(1)
+    .describe(
+      'Query over transcripts, titles, and descriptions (max 50 terms). Supports AND, OR, NOT, quoted phrases, proximity ("solar energy"~5), and trailing wildcards (energ*).',
+    ),
+  from: z
+    .string()
+    .optional()
+    .describe("Only episodes published at or after this ISO 8601 timestamp."),
+  to: z
+    .string()
+    .optional()
+    .describe("Only episodes published before this ISO 8601 timestamp."),
+  language: z
+    .string()
+    .trim()
+    .regex(/^[A-Za-z]{2}$/, "language must be a two-letter ISO 639-1 code")
+    .optional()
+    .describe("Two-letter ISO 639-1 language code (e.g. en, es, de)."),
+  podcastIds: z
+    .array(z.string().trim().min(1))
+    .max(50)
+    .optional()
+    .describe("Filter to up to 50 specific podcast IDs."),
+  categoryIds: z
+    .array(z.string().trim().min(1))
+    .max(50)
+    .optional()
+    .describe("Filter to up to 50 podcast category IDs."),
+  minDurationSec: z
+    .number()
+    .int()
+    .min(0)
+    .optional()
+    .describe("Minimum episode duration in seconds (e.g. 600 to skip trailers)."),
+  sort: z
+    .enum(["POSTED_AT", "RELEVANCE"])
+    .optional()
+    .describe("POSTED_AT (default, newest first) or RELEVANCE."),
+  page: z
+    .number()
+    .int()
+    .min(1)
+    .optional()
+    .describe("1-based page number. Pass nextPage from a previous call's output with identical filters."),
+});
+
+function formatPodcastEpisode(ep: SocialPodcastEpisode): string {
+  const attrs = [
+    `id="${ep.id}"`,
+    ep.url ? `url="${ep.url}"` : null,
+    ep.postedAt ? `posted_at="${ep.postedAt}"` : null,
+    ep.durationSec != null ? `duration_sec="${ep.durationSec}"` : null,
+  ].filter(Boolean);
+  const links = [
+    ep.appleUrl ? `apple=${ep.appleUrl}` : null,
+    ep.spotifyUrl ? `spotify=${ep.spotifyUrl}` : null,
+    ep.youtubeUrl ? `youtube=${ep.youtubeUrl}` : null,
+  ].filter(Boolean);
+  const lines = [`<podcast_episode ${attrs.join(" ")}>`];
+  lines.push(`Title: ${ep.title ?? "N/A"}`);
+  if (ep.podcast) {
+    lines.push(
+      `Podcast: ${ep.podcast.name ?? ep.podcast.id} (id=${ep.podcast.id})${ep.podcast.url ? ` ${ep.podcast.url}` : ""}`,
+    );
+  }
+  if (ep.hosts && ep.hosts.length > 0) {
+    lines.push(`Hosts: ${ep.hosts.join(", ")}`);
+  }
+  if (ep.guests && ep.guests.length > 0) {
+    lines.push(`Guests: ${ep.guests.join(", ")}`);
+  }
+  if (ep.summary?.trim()) {
+    lines.push(`Summary: ${truncateText(ep.summary)}`);
+  }
+  if (ep.highlights && ep.highlights.length > 0) {
+    const snippets = ep.highlights
+      .slice(0, 5)
+      .map((h) => `[${h.field}] ${truncateText(h.text)}`);
+    lines.push(`Highlights:\n${snippets.join("\n")}`);
+  }
+  if (links.length > 0) {
+    lines.push(`Links: ${links.join(", ")}`);
+  }
+  lines.push(`</podcast_episode>`);
+  return lines.join("\n");
+}
+
+export function searchPodcastEpisodes(
+  perigon: Perigon,
+): ToolCallback<typeof podcastEpisodesArgs> {
+  return async ({
+    query,
+    ...rest
+  }: z.infer<typeof podcastEpisodesArgs>): Promise<CallToolResult> => {
+    try {
+      const result = await perigon.searchPodcastEpisodes({
+        q: query,
+        ...rest,
+      });
+      if (result.results.length === 0 && result.nextPage == null) {
+        return noResults;
+      }
+      return toolResult(
+        [
+          resultHeader(result, "podcast episodes"),
+          ...result.results.map(formatPodcastEpisode),
+          pageFooter(result),
+        ].join("\n\n"),
+      );
+    } catch (error) {
+      console.error("Error searching podcast episodes:", error);
+      return toolResult(
+        `Error: Failed to search podcast episodes: ${await createErrorMessage(error)}`,
+      );
+    }
+  };
+}
+
+export const podcastEpisodesTool = {
+  name: "search_podcast_episodes",
+  title: "Search podcast episodes",
+  description: `Search podcast episodes by what is said in them, newest first. Returns summaries and matching transcript/title/description highlights, not full transcripts. ${SOCIAL_QUOTA_NOTE}`,
+  parameters: podcastEpisodesArgs,
+  annotations: {
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: false,
+    openWorldHint: true,
+  },
+  createHandler: (perigon: Perigon) => searchPodcastEpisodes(perigon),
+} satisfies ToolDefinition<typeof podcastEpisodesArgs>;

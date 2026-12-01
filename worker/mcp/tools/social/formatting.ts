@@ -7,7 +7,7 @@ import type {
 const MAX_TEXT_CHARS = 1500;
 
 export const SOCIAL_QUOTA_NOTE =
-  "Uses the social request quota if the plan has one, else the request quota.";
+  "Costs credits on credit plans (see get_api_access), else uses the social or request quota.";
 
 export function truncateText(text: string | null | undefined): string {
   const trimmed = text?.trim();
@@ -39,6 +39,68 @@ export function cursorFooter(result: SocialSearchResult<unknown>): string {
   return result.nextCursor
     ? `More results: call again with cursor="${result.nextCursor}" and identical other arguments.`
     : "No more results.";
+}
+
+export function offsetFooter(result: SocialSearchResult<unknown>): string {
+  return result.nextOffset != null
+    ? `More results: call again with offset=${result.nextOffset} and identical other arguments.`
+    : "No more results.";
+}
+
+export function pageFooter(result: SocialSearchResult<unknown>): string {
+  return result.nextPage != null
+    ? `More results: call again with page=${result.nextPage} and identical other arguments.`
+    : "No more results.";
+}
+
+export function formatKeywordPost(
+  post: import("../../../types/social").SocialKeywordPost,
+  tag: "instagram_post" | "tiktok_post",
+): string {
+  const attrs = [
+    `id="${post.id}"`,
+    `url="${post.url}"`,
+    post.platformType ? `type="${post.platformType}"` : null,
+    post.profileHandle ? `author="@${post.profileHandle}"` : null,
+    post.publishedAt ? `published_at="${post.publishedAt}"` : null,
+  ].filter(Boolean);
+  const creatorDetails = [
+    post.profileDisplayName,
+    post.profileVerified ? "verified" : null,
+    post.profileFollowersCount != null
+      ? `${post.profileFollowersCount} followers`
+      : null,
+  ].filter(Boolean);
+  const audio = [post.audioTitle, post.audioAuthor].filter(Boolean).join(" — ");
+  const lines = [`<${tag} ${attrs.join(" ")}>`];
+  if (creatorDetails.length > 0) {
+    lines.push(`Creator: ${creatorDetails.join(" · ")}`);
+  }
+  if (post.caption?.trim()) {
+    lines.push(`Caption: ${truncateText(post.caption)}`);
+  }
+  if (post.transcript?.trim()) {
+    lines.push(`Transcript: ${truncateText(post.transcript)}`);
+  }
+  if (post.onScreenText && post.onScreenText.length > 0) {
+    lines.push(`On-screen text: ${truncateText(post.onScreenText.join(" | "))}`);
+  }
+  if (post.hashtags && post.hashtags.length > 0) {
+    lines.push(`Hashtags: ${post.hashtags.map((h) => `#${h.replace(/^#/, "")}`).join(" ")}`);
+  }
+  if (audio) {
+    lines.push(`Audio: ${audio}`);
+  }
+  lines.push(
+    `Engagement: ${formatMetrics([
+      ["views", post.viewsCount],
+      ["likes", post.likesCount],
+      ["comments", post.commentsCount],
+      ["shares", post.sharesCount],
+    ])}`,
+  );
+  lines.push(`</${tag}>`);
+  return lines.join("\n");
 }
 
 export function formatLinkedInFeedPost(

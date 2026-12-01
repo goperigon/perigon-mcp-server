@@ -68,13 +68,13 @@ describe("context budget", () => {
   });
 
   // create_monitor is in the default set; measured with every social query
-  // field, the largest variant a session can receive.
-  test("default create_monitor stays at or below ~15,500 chars (~3.9k tok)", () => {
+  // field (7 channels), the largest variant a session can receive.
+  test("default create_monitor stays at or below ~18,000 chars (~4.5k tok)", () => {
     const def = createMonitorToolForSources(Object.values(SocialSource));
     const chars =
       def.name.length +
       def.description.length +
       JSON.stringify(zodToJsonSchema(def.parameters)).length;
-    expect(chars).toBeLessThanOrEqual(15_500);
+    expect(chars).toBeLessThanOrEqual(18_000);
   });
 });

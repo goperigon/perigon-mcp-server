@@ -135,6 +135,10 @@ export function formatMonitorDetail(monitor: MonitorDto): string {
     xQuery: monitor.xQuery ?? null,
     redditQuery: monitor.redditQuery ?? null,
     linkedInQuery: monitor.linkedInQuery ?? null,
+    instagramQuery: monitor.instagramQuery ?? null,
+    tiktokQuery: monitor.tiktokQuery ?? null,
+    podcastQuery: monitor.podcastQuery ?? null,
+    youtubeQuery: monitor.youtubeQuery ?? null,
     schedulePolicy: scheduleDisplay?.policy ?? null,
     watchlistId: monitor.watchlistId,
     contactPointIds: monitor.contactPointIds

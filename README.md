@@ -249,6 +249,10 @@ Registered by default when your organization has access to the listed social sou
 | `search_linkedin_posts` | Social: `LINKEDIN` | LinkedIn keyword search with Boolean operators. |
 | `get_linkedin_person_activity` | Social: `LINKEDIN` | Posts, comments, or reactions from a supplied LinkedIn profile URL. |
 | `get_linkedin_company_posts` | Social: `LINKEDIN` | Posts from a supplied LinkedIn company page URL. |
+| `search_instagram_posts` | Social: `INSTAGRAM` | Public Instagram posts and reels by keyword (captions, transcripts, on-screen text, hashtags). |
+| `search_tiktok_posts` | Social: `TIKTOK` | Public TikTok videos and photo posts by keyword (captions, transcripts, on-screen text, hashtags). |
+| `search_podcast_episodes` | Social: `PODCAST` | Podcast episodes by transcript, title, or description (summaries and highlights, not full transcripts). |
+| `search_youtube_videos` | Social: `YOUTUBE` | YouTube videos or Shorts (no transcripts; Shorts return compact metadata only). |
 
 #### Stats
 
@@ -266,7 +270,7 @@ Always on for any valid key. Prefer these over counting search results by hand.
 
 | Tool | Availability | Description |
 |------|--------------|-------------|
-| `get_api_access` | Default | This key's scopes, organization, quota, and entitlement behavior. Does not count against request quota. Call once per session, or after a 403. |
+| `get_api_access` | Default | This key's scopes, organization, credit balance or request quota, and entitlement behavior. Does not count against credits or quota. Call once per session, or after a 403. |
 
 #### Monitors
 
@@ -280,7 +284,7 @@ Read tools and `create_monitor` are default. `update_monitor` is opt-in because 
 | `get_monitor_newsletters` | Default | Scheduled briefings, typically from TOPIC monitors. |
 | `get_monitor_summaries` | Default | Rolling AI-generated monitor summary history. |
 | `set_monitor_status` | Default | Activate, pause, or archive a monitor. Archiving cannot be reversed through the public API. |
-| `create_monitor` | Default | Create a DRAFT or ACTIVE monitor. Defaults to DRAFT. Tracks news and, for organizations with social access, X, Reddit, or LinkedIn. |
+| `create_monitor` | Default | Create a DRAFT or ACTIVE monitor. Defaults to DRAFT. Tracks news and, for organizations with social access, X, Reddit, LinkedIn, Instagram, TikTok, Podcasts, or YouTube. |
 | `update_monitor` | Opt-in | Partial update; omitted fields are preserved. |
 
 EVENT and MENTIONS monitors need a `dataSchema` field named `eventType` (STRING or ENUM, required, not nullable) that names each event's category. If you omit it, the server adds a required STRING `eventType`. If you include it, the server marks it required and non-nullable. Any other type is rejected before the request is sent.
