@@ -37,6 +37,7 @@ import {
 import {
   createMockPerigon,
   firstCallArgs,
+  firstRequestOf,
 } from "../../../helpers/mock-perigon";
 
 const text = (r: any) => r.content[0].text as string;
@@ -322,7 +323,7 @@ describe("search_instagram_posts", () => {
       instagramPostsArgs.parse({ keywords: ["AI glasses"] }),
     );
 
-    expect(firstCallArgs<any>(perigon.searchInstagramPosts)).toEqual({
+    expect(firstRequestOf(perigon, "searchInstagramPosts")).toEqual({
       keywords: ["AI glasses"],
       matchMode: "ALL_WORDS",
     });
@@ -364,7 +365,7 @@ describe("search_tiktok_posts", () => {
       }),
     );
 
-    expect(firstCallArgs<any>(perigon.searchTikTokPosts)).toEqual({
+    expect(firstRequestOf(perigon, "searchTikTokPosts")).toEqual({
       keywords: ["Rivian charging"],
       matchMode: "EXACT_PHRASE",
       limit: 10,
@@ -410,7 +411,7 @@ describe("search_podcast_episodes", () => {
       }),
     );
 
-    expect(firstCallArgs<any>(perigon.searchPodcastEpisodes)).toEqual({
+    expect(firstRequestOf(perigon, "searchPodcastEpisodes")).toEqual({
       q: '"custom silicon" AND inference',
       language: "en",
       minDurationSec: 900,
@@ -424,7 +425,7 @@ describe("search_podcast_episodes", () => {
 });
 
 describe("search_youtube_videos", () => {
-  test("maps query → q and formats video and Short metadata with nextCursor", async () => {
+  test("maps query → q and formats video metadata with nextCursor", async () => {
     const perigon = createMockPerigon({
       searchYoutubeVideos: async () => ({
         status: 200,
@@ -460,7 +461,7 @@ describe("search_youtube_videos", () => {
       }),
     );
 
-    expect(firstCallArgs<any>(perigon.searchYoutubeVideos)).toEqual({
+    expect(firstRequestOf(perigon, "searchYoutubeVideos")).toEqual({
       q: '"semiconductor earnings"',
       uploadDate: "THIS_WEEK",
       sort: "POPULAR",
@@ -468,7 +469,45 @@ describe("search_youtube_videos", () => {
     });
     const output = text(result);
     expect(output).toContain('<youtube_video id="vid_1"');
+    expect(output).toContain('type="video"');
     expect(output).toContain("Channel: Chip Analyst (@chipanalyst)");
     expect(output).toContain('cursor="yt_next"');
+  });
+
+  test("formats SHORTS with compact metadata without missing-field errors", async () => {
+    const perigon = createMockPerigon({
+      searchYoutubeVideos: async () => ({
+        status: 200,
+        numResults: 1,
+        results: [
+          {
+            id: "short_1",
+            url: "https://www.youtube.com/watch?v=short_1",
+            isShort: true,
+            title: "60-second GPU benchmark",
+            viewCount: 91000,
+          },
+        ],
+      }),
+    });
+
+    const result = await searchYoutubeVideos(perigon)(
+      youtubeVideosArgs.parse({
+        query: "GPU benchmark",
+        type: "SHORTS",
+      }),
+    );
+
+    expect(firstRequestOf(perigon, "searchYoutubeVideos")).toEqual({
+      q: "GPU benchmark",
+      type: "SHORTS",
+    });
+    const output = text(result);
+    expect(output).toContain('<youtube_video id="short_1"');
+    expect(output).toContain('type="short"');
+    expect(output).toContain("Title: 60-second GPU benchmark");
+    expect(output).toContain("Engagement: views 91000");
+    expect(output).not.toContain("Description:");
+    expect(output).not.toContain("Channel:");
   });
 });
