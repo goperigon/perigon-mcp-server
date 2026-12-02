@@ -264,6 +264,73 @@ export interface MonitorMatchedEntityDto {
   domain: string | null;
 }
 
+export interface MonitorXPost {
+  xPostId: string;
+  screenName: string;
+  text: string;
+  createdAt?: string | null;
+}
+
+export interface MonitorLinkedInPost {
+  urn: string;
+  url: string;
+  text: string;
+  postedAt?: string | null;
+  author?: {
+    fullName?: string | null;
+    username?: string | null;
+  } | null;
+}
+
+export interface MonitorRedditPost {
+  id: string;
+  title: string;
+  text?: string | null;
+  author?: string | null;
+  subreddit?: string | null;
+  subredditPrefixed?: string | null;
+  url: string;
+  createdAt?: string | null;
+}
+
+export interface MonitorShortVideoPost {
+  id: string;
+  platformId?: string | null;
+  url: string;
+  platformType?: string | null;
+  profileHandle?: string | null;
+  profileDisplayName?: string | null;
+  caption?: string | null;
+  transcript?: string | null;
+  onScreenText?: string[] | null;
+  publishedAt?: string | null;
+}
+
+export interface MonitorPodcastEpisode {
+  id: string;
+  podcastId?: string | null;
+  podcastName?: string | null;
+  title: string;
+  url: string;
+  postedAt?: string | null;
+  summary?: string | null;
+  excerpts?: Array<{ text: string; speaker?: string | null }> | null;
+}
+
+export interface MonitorYoutubeVideo {
+  id: string;
+  url: string;
+  title: string;
+  channel?: {
+    id?: string | null;
+    name?: string | null;
+    handle?: string | null;
+  } | null;
+  publishedAt?: string | null;
+  isShort?: boolean;
+  excerpts?: Array<{ text: string }> | null;
+}
+
 export interface MonitorEventDto {
   uuid: string;
   createdAt: string;
@@ -273,6 +340,13 @@ export interface MonitorEventDto {
   data: Record<string, JsonValue>;
   relatedArticleIds: string[];
   articles: Record<string, MonitorArticlePartialDto>;
+  xPosts?: MonitorXPost[] | null;
+  linkedInPosts?: MonitorLinkedInPost[] | null;
+  redditPosts?: MonitorRedditPost[] | null;
+  instagramPosts?: MonitorShortVideoPost[] | null;
+  tiktokPosts?: MonitorShortVideoPost[] | null;
+  podcastEpisodes?: MonitorPodcastEpisode[] | null;
+  youtubeVideos?: MonitorYoutubeVideo[] | null;
   entities: MonitorMatchedEntityDto[];
   summary: string | null;
   fillbotMetadata?: JsonValue;
@@ -299,6 +373,13 @@ export interface MonitorNewsletterDto {
   content: string;
   articles: Record<string, MonitorArticlePartialDto>;
   stories: Record<string, MonitorNewsletterStoryPartialDto>;
+  xPosts?: Record<string, MonitorXPost> | null;
+  linkedInPosts?: Record<string, MonitorLinkedInPost> | null;
+  redditPosts?: Record<string, MonitorRedditPost> | null;
+  instagramPosts?: Record<string, MonitorShortVideoPost> | null;
+  tiktokPosts?: Record<string, MonitorShortVideoPost> | null;
+  podcastEpisodes?: Record<string, MonitorPodcastEpisode> | null;
+  youtubeVideos?: Record<string, MonitorYoutubeVideo> | null;
 }
 
 export interface MonitorSummaryDto {

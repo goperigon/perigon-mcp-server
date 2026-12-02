@@ -1,8 +1,14 @@
 import {
   MonitorDto,
   MonitorEventDto,
+  MonitorLinkedInPost,
   MonitorNewsletterDto,
-  MonitorSummaryDto
+  MonitorPodcastEpisode,
+  MonitorRedditPost,
+  MonitorShortVideoPost,
+  MonitorSummaryDto,
+  MonitorXPost,
+  MonitorYoutubeVideo
 } from "../../../types/monitors";
 import { createPaginationHeader } from "./formatting";
 import {
@@ -17,6 +23,8 @@ const MAX_NEWSLETTER_CONTENT_CHARS = 8_000;
 const MAX_SUMMARY_CHARS = 5_000;
 const MAX_ARTICLES_PER_ITEM = 5;
 const MAX_STORIES_PER_ITEM = 5;
+const MAX_SOCIAL_SOURCES_PER_ITEM = 10;
+const MAX_SOCIAL_SNIPPET_CHARS = 240;
 
 function truncate(value: string, maxChars: number): string {
   if (value.length <= maxChars) return value;
@@ -166,6 +174,229 @@ ${configurationJson}
 </monitor>`;
 }
 
+interface FormattedSocialSource {
+  channel: string;
+  id: string;
+  url?: string | null;
+  author?: string | null;
+  date?: string | null;
+  label: string;
+}
+
+function normalizeSnippet(value: string | null | undefined): string {
+  if (!value) return "";
+  return truncate(value.replace(/\s+/g, " ").trim(), MAX_SOCIAL_SNIPPET_CHARS);
+}
+
+interface CollectedSocialSources {
+  sources: FormattedSocialSource[];
+  total: number;
+}
+
+function appendSocialChannel<T>(
+  sources: FormattedSocialSource[],
+  limit: number,
+  collection: T[] | Record<string, T> | null | undefined,
+  fallbackId: (item: T) => string,
+  format: (id: string, item: T) => FormattedSocialSource
+): number {
+  if (!collection) return 0;
+  const remaining = limit - sources.length;
+  if (Array.isArray(collection)) {
+    const take = Math.min(remaining, collection.length);
+    for (let i = 0; i < take; i++) {
+      const item = collection[i];
+      sources.push(format(fallbackId(item), item));
+    }
+    return collection.length;
+  }
+  const keys = Object.keys(collection);
+  const take = Math.min(remaining, keys.length);
+  for (let i = 0; i < take; i++) {
+    const id = keys[i];
+    sources.push(format(id, collection[id]));
+  }
+  return keys.length;
+}
+
+function shortVideoLabel(post: MonitorShortVideoPost): string {
+  const caption = normalizeSnippet(post.caption);
+  if (caption) return caption;
+  const transcript = normalizeSnippet(post.transcript);
+  if (transcript) return transcript;
+  const onScreen = post.onScreenText?.map((line) => line.trim()).filter(Boolean).join(" | ");
+  return normalizeSnippet(onScreen);
+}
+
+function shortVideoAuthor(post: MonitorShortVideoPost): string | null {
+  if (post.profileHandle) return `@${post.profileHandle.replace(/^@+/, "")}`;
+  return post.profileDisplayName ?? null;
+}
+
+function collectSocialSources(
+  item: {
+    xPosts?: MonitorXPost[] | Record<string, MonitorXPost> | null;
+    linkedInPosts?: MonitorLinkedInPost[] | Record<string, MonitorLinkedInPost> | null;
+    redditPosts?: MonitorRedditPost[] | Record<string, MonitorRedditPost> | null;
+    instagramPosts?: MonitorShortVideoPost[] | Record<string, MonitorShortVideoPost> | null;
+    tiktokPosts?: MonitorShortVideoPost[] | Record<string, MonitorShortVideoPost> | null;
+    podcastEpisodes?: MonitorPodcastEpisode[] | Record<string, MonitorPodcastEpisode> | null;
+    youtubeVideos?: MonitorYoutubeVideo[] | Record<string, MonitorYoutubeVideo> | null;
+  },
+  limit = MAX_SOCIAL_SOURCES_PER_ITEM
+): CollectedSocialSources {
+  const sources: FormattedSocialSource[] = [];
+  let total = 0;
+
+  total += appendSocialChannel(
+    sources,
+    limit,
+    item.xPosts,
+    (p) => p.xPostId,
+    (id, post) => {
+      const handle = post.screenName?.replace(/^@+/, "") ?? "";
+      return {
+        channel: "X",
+        id,
+        url:
+          handle && post.xPostId
+            ? `https://x.com/${encodeURIComponent(handle)}/status/${encodeURIComponent(post.xPostId)}`
+            : null,
+        author: handle ? `@${handle}` : null,
+        date: post.createdAt,
+        label: normalizeSnippet(post.text)
+      };
+    }
+  );
+
+  total += appendSocialChannel(
+    sources,
+    limit,
+    item.linkedInPosts,
+    (p) => p.urn,
+    (id, post) => ({
+      channel: "LINKEDIN",
+      id,
+      url: post.url,
+      author: post.author?.fullName ?? post.author?.username ?? null,
+      date: post.postedAt,
+      label: normalizeSnippet(post.text)
+    })
+  );
+
+  total += appendSocialChannel(
+    sources,
+    limit,
+    item.redditPosts,
+    (p) => p.id,
+    (id, post) => {
+      const subreddit = post.subredditPrefixed ?? (post.subreddit ? `r/${post.subreddit}` : null);
+      const author = [post.author ? `u/${post.author}` : null, subreddit]
+        .filter(Boolean)
+        .join(" in ");
+      return {
+        channel: "REDDIT",
+        id,
+        url: post.url,
+        author: author || null,
+        date: post.createdAt,
+        label: normalizeSnippet(post.title || post.text)
+      };
+    }
+  );
+
+  total += appendSocialChannel(
+    sources,
+    limit,
+    item.instagramPosts,
+    (p) => p.id,
+    (id, post) => ({
+      channel: "INSTAGRAM",
+      id,
+      url: post.url,
+      author: shortVideoAuthor(post),
+      date: post.publishedAt,
+      label: shortVideoLabel(post)
+    })
+  );
+
+  total += appendSocialChannel(
+    sources,
+    limit,
+    item.tiktokPosts,
+    (p) => p.id,
+    (id, post) => ({
+      channel: "TIKTOK",
+      id,
+      url: post.url,
+      author: shortVideoAuthor(post),
+      date: post.publishedAt,
+      label: shortVideoLabel(post)
+    })
+  );
+
+  total += appendSocialChannel(
+    sources,
+    limit,
+    item.podcastEpisodes,
+    (p) => p.id,
+    (id, episode) => ({
+      channel: "PODCAST",
+      id,
+      url: episode.url,
+      author: episode.podcastName ?? null,
+      date: episode.postedAt,
+      label: normalizeSnippet(
+        episode.title || episode.summary || episode.excerpts?.[0]?.text
+      )
+    })
+  );
+
+  total += appendSocialChannel(
+    sources,
+    limit,
+    item.youtubeVideos,
+    (v) => v.id,
+    (id, video) => {
+      const channelAuthor =
+        video.channel?.name ??
+        (video.channel?.handle ? `@${video.channel.handle.replace(/^@+/, "")}` : null);
+      return {
+        channel: "YOUTUBE",
+        id,
+        url: video.url,
+        author: channelAuthor,
+        date: video.publishedAt,
+        label: normalizeSnippet(video.title || video.excerpts?.[0]?.text)
+      };
+    }
+  );
+
+  return { sources, total };
+}
+
+function formatSocialSourcesBlock({ sources, total }: CollectedSocialSources): string {
+  if (sources.length === 0) return "";
+  const formatted = sources
+    .map((source) => {
+      const attrs = [
+        `channel="${escapeAttribute(source.channel)}"`,
+        `id="${escapeAttribute(source.id)}"`,
+        source.url ? `url="${escapeAttribute(source.url)}"` : null,
+        source.author ? `author="${escapeAttribute(source.author)}"` : null,
+        source.date ? `date="${escapeAttribute(source.date)}"` : null
+      ]
+        .filter((attr): attr is string => attr !== null)
+        .join(" ");
+      return `<source ${attrs}>${text(source.label)}</source>`;
+    })
+    .join("\n");
+  const omitted = total - sources.length;
+  return `\n<socialSources>\n${formatted}${
+    omitted > 0 ? `\n<truncated>${omitted} additional social sources omitted.</truncated>` : ""
+  }\n</socialSources>`;
+}
+
 function formatEvent(event: MonitorEventDto): string {
   const articles = Object.entries(event.articles ?? {});
   const formattedArticles = articles
@@ -176,6 +407,7 @@ function formatEvent(event: MonitorEventDto): string {
     )
     .join("\n");
   const omittedArticles = articles.length - MAX_ARTICLES_PER_ITEM;
+  const socialSourcesBlock = formatSocialSourcesBlock(collectSocialSources(event));
 
   return `<event uuid="${escapeAttribute(event.uuid)}">
 Event Type: ${text(event.eventType)}
@@ -189,7 +421,7 @@ ${formatJson(event.data ?? {}, MAX_EVENT_DATA_CHARS)}
 <articles>
 ${formattedArticles}
 ${omittedArticles > 0 ? `<truncated>${omittedArticles} additional articles omitted.</truncated>` : ""}
-</articles>
+</articles>${socialSourcesBlock}
 </event>`;
 }
 
@@ -226,6 +458,9 @@ function formatNewsletter(newsletter: MonitorNewsletterDto): string {
     )
     .join("\n");
   const omittedStories = stories.length - MAX_STORIES_PER_ITEM;
+  const socialSourcesBlock = formatSocialSourcesBlock(
+    collectSocialSources(newsletter)
+  );
 
   return `<newsletter uuid="${escapeAttribute(newsletter.uuid)}">
 Title: ${text(newsletter.title)}
@@ -241,7 +476,7 @@ ${omittedArticles > 0 ? `<truncated>${omittedArticles} additional articles omitt
 <stories>
 ${formattedStories}
 ${omittedStories > 0 ? `<truncated>${omittedStories} additional stories omitted.</truncated>` : ""}
-</stories>
+</stories>${socialSourcesBlock}
 </newsletter>`;
 }
 
