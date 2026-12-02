@@ -5,6 +5,7 @@ import { Perigon } from "../../../../worker/lib/perigon";
 import { emptyMcpTelemetryHeaders } from "../../../../worker/lib/telemetry-headers";
 import {
   MonitorDto,
+  MonitorEventDto,
   MonitorNewsletterDto
 } from "../../../../worker/types/monitors";
 import { SocialSource } from "../../../../worker/types/types";
@@ -25,6 +26,10 @@ import {
   setMonitorStatus,
   setMonitorStatusArgs
 } from "../../../../worker/mcp/tools/monitors/set-monitor-status";
+import {
+  getMonitorEvents,
+  getMonitorEventsArgs
+} from "../../../../worker/mcp/tools/monitors/get-monitor-events";
 import {
   getMonitorNewsletters,
   getMonitorNewslettersArgs
@@ -658,6 +663,215 @@ describe("getMonitorNewsletters", () => {
     expect(output).not.toContain('id="story-6"');
     expect(output).toContain(
       "<truncated>2 additional stories omitted.</truncated>"
+    );
+    expect(output).not.toContain("<socialSources>");
+  });
+
+  test("renders cited social sources across all 7 channels on newsletters", async () => {
+    const newsletter: MonitorNewsletterDto = {
+      uuid: "newsletter-social",
+      createdAt: "2026-01-01T00:00:00Z",
+      updatedAt: "2026-01-01T00:00:00Z",
+      title: "Cross-channel briefing",
+      content: "Briefing content",
+      articles: {},
+      stories: {},
+      xPosts: {
+        "x-1": {
+          xPostId: "12345",
+          screenName: "perigon",
+          text: "Launching new channels",
+          createdAt: "2026-01-01T01:00:00Z"
+        }
+      },
+      linkedInPosts: {
+        "li-1": {
+          urn: "urn:li:activity:1",
+          url: "https://www.linkedin.com/feed/update/urn:li:activity:1",
+          text: "Enterprise AI update",
+          postedAt: "2026-01-01T02:00:00Z",
+          author: { fullName: "Jane Doe" }
+        }
+      },
+      redditPosts: {
+        "rd-1": {
+          id: "abc123",
+          title: "Reddit discussion",
+          author: "redditor",
+          subreddit: "technology",
+          subredditPrefixed: "r/technology",
+          url: "https://www.reddit.com/r/technology/comments/abc123",
+          createdAt: "2026-01-01T03:00:00Z"
+        }
+      },
+      instagramPosts: {
+        "ig-1": {
+          id: "ig-post-1",
+          url: "https://www.instagram.com/reel/CODE1/",
+          profileHandle: "brand_ig",
+          caption: "Reel caption",
+          publishedAt: "2026-01-01T04:00:00Z"
+        }
+      },
+      tiktokPosts: {
+        "tt-1": {
+          id: "tt-post-1",
+          url: "https://www.tiktok.com/@creator/video/999",
+          profileHandle: "creator",
+          caption: null,
+          transcript: "Spoken TikTok transcript",
+          publishedAt: "2026-01-01T05:00:00Z"
+        }
+      },
+      podcastEpisodes: {
+        "pod-1": {
+          id: "ep_1",
+          podcastName: "Tech Talk",
+          title: "AI Media Monitoring",
+          url: "https://podscan.fm/episodes/ep_1",
+          postedAt: "2026-01-01T06:00:00Z"
+        }
+      },
+      youtubeVideos: {
+        "yt-1": {
+          id: "vid123",
+          url: "https://www.youtube.com/watch?v=vid123",
+          title: "Quarterly Recap",
+          channel: { name: "Tech Channel" },
+          publishedAt: "2026-01-01T07:00:00Z"
+        }
+      }
+    };
+    captureRequests({ total: 1, data: [newsletter] });
+
+    const output = text(
+      await getMonitorNewsletters(
+        new Perigon("test-key", undefined, emptyMcpTelemetryHeaders)
+      )(getMonitorNewslettersArgs.parse({ uuid: MONITOR_UUID }))
+    );
+
+    expect(output).toContain("<socialSources>");
+    expect(output).toContain(
+      '<source channel="X" id="x-1" url="https://x.com/perigon/status/12345" author="@perigon" date="2026-01-01T01:00:00Z">Launching new channels</source>'
+    );
+    expect(output).toContain(
+      '<source channel="LINKEDIN" id="li-1" url="https://www.linkedin.com/feed/update/urn:li:activity:1" author="Jane Doe" date="2026-01-01T02:00:00Z">Enterprise AI update</source>'
+    );
+    expect(output).toContain(
+      '<source channel="REDDIT" id="rd-1" url="https://www.reddit.com/r/technology/comments/abc123" author="u/redditor in r/technology" date="2026-01-01T03:00:00Z">Reddit discussion</source>'
+    );
+    expect(output).toContain(
+      '<source channel="INSTAGRAM" id="ig-1" url="https://www.instagram.com/reel/CODE1/" author="@brand_ig" date="2026-01-01T04:00:00Z">Reel caption</source>'
+    );
+    expect(output).toContain(
+      '<source channel="TIKTOK" id="tt-1" url="https://www.tiktok.com/@creator/video/999" author="@creator" date="2026-01-01T05:00:00Z">Spoken TikTok transcript</source>'
+    );
+    expect(output).toContain(
+      '<source channel="PODCAST" id="pod-1" url="https://podscan.fm/episodes/ep_1" author="Tech Talk" date="2026-01-01T06:00:00Z">AI Media Monitoring</source>'
+    );
+    expect(output).toContain(
+      '<source channel="YOUTUBE" id="yt-1" url="https://www.youtube.com/watch?v=vid123" author="Tech Channel" date="2026-01-01T07:00:00Z">Quarterly Recap</source>'
+    );
+  });
+});
+
+describe("getMonitorEvents", () => {
+  test("omits socialSources for news-only events and bounds socialSources across all 7 channels", async () => {
+    const newsEvent: MonitorEventDto = {
+      uuid: "event-news",
+      createdAt: "2026-01-01T00:00:00Z",
+      updatedAt: "2026-01-01T00:00:00Z",
+      eventType: "FUNDING",
+      data: { amount: "10M" },
+      relatedArticleIds: [],
+      articles: {},
+      entities: [],
+      summary: "News-only event"
+    };
+    const socialEvent: MonitorEventDto = {
+      uuid: "event-social",
+      createdAt: "2026-01-02T00:00:00Z",
+      updatedAt: "2026-01-02T00:00:00Z",
+      eventType: "MENTION",
+      data: {},
+      relatedArticleIds: [],
+      articles: {},
+      entities: [],
+      summary: "Multi-channel mention",
+      xPosts: Array.from({ length: 5 }, (_, index) => ({
+        xPostId: `x-${index + 1}`,
+        screenName: "acct",
+        text: `Tweet ${index + 1}`
+      })),
+      linkedInPosts: [
+        {
+          urn: "urn:li:activity:2",
+          url: "https://www.linkedin.com/feed/update/urn:li:activity:2",
+          text: "LinkedIn mention",
+          author: { fullName: "Alex" }
+        }
+      ],
+      redditPosts: [
+        {
+          id: "rd-2",
+          title: "Reddit mention",
+          author: "user2",
+          subreddit: "startups",
+          url: "https://www.reddit.com/r/startups/comments/rd-2"
+        }
+      ],
+      instagramPosts: [
+        {
+          id: "ig-2",
+          url: "https://www.instagram.com/p/CODE2/",
+          profileHandle: "ig_user",
+          onScreenText: ["On-screen text"]
+        }
+      ],
+      tiktokPosts: [
+        {
+          id: "tt-2",
+          url: "https://www.tiktok.com/@tt_user/video/2",
+          profileHandle: "tt_user",
+          caption: "TikTok mention"
+        }
+      ],
+      podcastEpisodes: [
+        {
+          id: "ep-2",
+          podcastName: "Daily Pod",
+          title: "Podcast mention",
+          url: "https://podscan.fm/episodes/ep-2"
+        }
+      ],
+      youtubeVideos: [
+        {
+          id: "yt-2",
+          url: "https://www.youtube.com/watch?v=yt-2",
+          title: "YouTube mention",
+          channel: { handle: "yt_handle" }
+        }
+      ]
+    };
+    captureRequests({ total: 2, data: [newsEvent, socialEvent] });
+
+    const output = text(
+      await getMonitorEvents(
+        new Perigon("test-key", undefined, emptyMcpTelemetryHeaders)
+      )(getMonitorEventsArgs.parse({ uuid: MONITOR_UUID }))
+    );
+
+    const [newsBlock, socialBlock] = output.split('<event uuid="event-social">');
+    expect(newsBlock).not.toContain("<socialSources>");
+    expect(socialBlock).toContain("<socialSources>");
+    expect(socialBlock).toContain('channel="X" id="x-1"');
+    expect(socialBlock).toContain('channel="LINKEDIN" id="urn:li:activity:2"');
+    expect(socialBlock).toContain('channel="REDDIT" id="rd-2"');
+    expect(socialBlock).toContain('channel="INSTAGRAM" id="ig-2"');
+    expect(socialBlock).toContain('channel="TIKTOK" id="tt-2"');
+    expect(socialBlock).toContain('channel="PODCAST" id="ep-2"');
+    expect(socialBlock).toContain(
+      "<truncated>1 additional social sources omitted.</truncated>"
     );
   });
 });

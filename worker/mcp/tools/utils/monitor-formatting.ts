@@ -1,8 +1,14 @@
 import {
   MonitorDto,
   MonitorEventDto,
+  MonitorLinkedInPost,
   MonitorNewsletterDto,
-  MonitorSummaryDto
+  MonitorPodcastEpisode,
+  MonitorRedditPost,
+  MonitorShortVideoPost,
+  MonitorSummaryDto,
+  MonitorXPost,
+  MonitorYoutubeVideo
 } from "../../../types/monitors";
 import { createPaginationHeader } from "./formatting";
 import {
@@ -17,6 +23,8 @@ const MAX_NEWSLETTER_CONTENT_CHARS = 8_000;
 const MAX_SUMMARY_CHARS = 5_000;
 const MAX_ARTICLES_PER_ITEM = 5;
 const MAX_STORIES_PER_ITEM = 5;
+const MAX_SOCIAL_SOURCES_PER_ITEM = 10;
+const MAX_SOCIAL_SNIPPET_CHARS = 240;
 
 function truncate(value: string, maxChars: number): string {
   if (value.length <= maxChars) return value;
@@ -166,6 +174,171 @@ ${configurationJson}
 </monitor>`;
 }
 
+interface FormattedSocialSource {
+  channel: string;
+  id: string;
+  url?: string | null;
+  author?: string | null;
+  date?: string | null;
+  label: string;
+}
+
+function normalizeSnippet(value: string | null | undefined): string {
+  if (!value) return "";
+  return truncate(value.replace(/\s+/g, " ").trim(), MAX_SOCIAL_SNIPPET_CHARS);
+}
+
+function toEntries<T>(
+  collection: T[] | Record<string, T> | null | undefined,
+  fallbackId: (item: T) => string
+): Array<[string, T]> {
+  if (!collection) return [];
+  if (Array.isArray(collection)) {
+    return collection.map((item) => [fallbackId(item), item]);
+  }
+  return Object.entries(collection);
+}
+
+function shortVideoLabel(post: MonitorShortVideoPost): string {
+  const caption = normalizeSnippet(post.caption);
+  if (caption) return caption;
+  const transcript = normalizeSnippet(post.transcript);
+  if (transcript) return transcript;
+  const onScreen = post.onScreenText?.map((line) => line.trim()).filter(Boolean).join(" | ");
+  return normalizeSnippet(onScreen);
+}
+
+function shortVideoAuthor(post: MonitorShortVideoPost): string | null {
+  if (post.profileHandle) return `@${post.profileHandle.replace(/^@+/, "")}`;
+  return post.profileDisplayName ?? null;
+}
+
+function collectSocialSources(item: {
+  xPosts?: MonitorXPost[] | Record<string, MonitorXPost> | null;
+  linkedInPosts?: MonitorLinkedInPost[] | Record<string, MonitorLinkedInPost> | null;
+  redditPosts?: MonitorRedditPost[] | Record<string, MonitorRedditPost> | null;
+  instagramPosts?: MonitorShortVideoPost[] | Record<string, MonitorShortVideoPost> | null;
+  tiktokPosts?: MonitorShortVideoPost[] | Record<string, MonitorShortVideoPost> | null;
+  podcastEpisodes?: MonitorPodcastEpisode[] | Record<string, MonitorPodcastEpisode> | null;
+  youtubeVideos?: MonitorYoutubeVideo[] | Record<string, MonitorYoutubeVideo> | null;
+}): FormattedSocialSource[] {
+  const sources: FormattedSocialSource[] = [];
+
+  for (const [id, post] of toEntries(item.xPosts, (p) => p.xPostId)) {
+    const handle = post.screenName?.replace(/^@+/, "") ?? "";
+    sources.push({
+      channel: "X",
+      id,
+      url:
+        handle && post.xPostId
+          ? `https://x.com/${encodeURIComponent(handle)}/status/${encodeURIComponent(post.xPostId)}`
+          : null,
+      author: handle ? `@${handle}` : null,
+      date: post.createdAt,
+      label: normalizeSnippet(post.text)
+    });
+  }
+
+  for (const [id, post] of toEntries(item.linkedInPosts, (p) => p.urn)) {
+    sources.push({
+      channel: "LINKEDIN",
+      id,
+      url: post.url,
+      author: post.author?.fullName ?? post.author?.username ?? null,
+      date: post.postedAt,
+      label: normalizeSnippet(post.text)
+    });
+  }
+
+  for (const [id, post] of toEntries(item.redditPosts, (p) => p.id)) {
+    const subreddit = post.subredditPrefixed ?? (post.subreddit ? `r/${post.subreddit}` : null);
+    const author = [post.author ? `u/${post.author}` : null, subreddit].filter(Boolean).join(" in ");
+    sources.push({
+      channel: "REDDIT",
+      id,
+      url: post.url,
+      author: author || null,
+      date: post.createdAt,
+      label: normalizeSnippet(post.title || post.text)
+    });
+  }
+
+  for (const [id, post] of toEntries(item.instagramPosts, (p) => p.id)) {
+    sources.push({
+      channel: "INSTAGRAM",
+      id,
+      url: post.url,
+      author: shortVideoAuthor(post),
+      date: post.publishedAt,
+      label: shortVideoLabel(post)
+    });
+  }
+
+  for (const [id, post] of toEntries(item.tiktokPosts, (p) => p.id)) {
+    sources.push({
+      channel: "TIKTOK",
+      id,
+      url: post.url,
+      author: shortVideoAuthor(post),
+      date: post.publishedAt,
+      label: shortVideoLabel(post)
+    });
+  }
+
+  for (const [id, episode] of toEntries(item.podcastEpisodes, (p) => p.id)) {
+    const label = normalizeSnippet(
+      episode.title || episode.summary || episode.excerpts?.[0]?.text
+    );
+    sources.push({
+      channel: "PODCAST",
+      id,
+      url: episode.url,
+      author: episode.podcastName ?? null,
+      date: episode.postedAt,
+      label
+    });
+  }
+
+  for (const [id, video] of toEntries(item.youtubeVideos, (v) => v.id)) {
+    const channelAuthor =
+      video.channel?.name ??
+      (video.channel?.handle ? `@${video.channel.handle.replace(/^@+/, "")}` : null);
+    sources.push({
+      channel: "YOUTUBE",
+      id,
+      url: video.url,
+      author: channelAuthor,
+      date: video.publishedAt,
+      label: normalizeSnippet(video.title || video.excerpts?.[0]?.text)
+    });
+  }
+
+  return sources;
+}
+
+function formatSocialSourcesBlock(sources: FormattedSocialSource[]): string {
+  if (sources.length === 0) return "";
+  const formatted = sources
+    .slice(0, MAX_SOCIAL_SOURCES_PER_ITEM)
+    .map((source) => {
+      const attrs = [
+        `channel="${escapeAttribute(source.channel)}"`,
+        `id="${escapeAttribute(source.id)}"`,
+        source.url ? `url="${escapeAttribute(source.url)}"` : null,
+        source.author ? `author="${escapeAttribute(source.author)}"` : null,
+        source.date ? `date="${escapeAttribute(source.date)}"` : null
+      ]
+        .filter((attr): attr is string => attr !== null)
+        .join(" ");
+      return `<source ${attrs}>${text(source.label)}</source>`;
+    })
+    .join("\n");
+  const omitted = sources.length - MAX_SOCIAL_SOURCES_PER_ITEM;
+  return `\n<socialSources>\n${formatted}${
+    omitted > 0 ? `\n<truncated>${omitted} additional social sources omitted.</truncated>` : ""
+  }\n</socialSources>`;
+}
+
 function formatEvent(event: MonitorEventDto): string {
   const articles = Object.entries(event.articles ?? {});
   const formattedArticles = articles
@@ -176,6 +349,7 @@ function formatEvent(event: MonitorEventDto): string {
     )
     .join("\n");
   const omittedArticles = articles.length - MAX_ARTICLES_PER_ITEM;
+  const socialSourcesBlock = formatSocialSourcesBlock(collectSocialSources(event));
 
   return `<event uuid="${escapeAttribute(event.uuid)}">
 Event Type: ${text(event.eventType)}
@@ -189,7 +363,7 @@ ${formatJson(event.data ?? {}, MAX_EVENT_DATA_CHARS)}
 <articles>
 ${formattedArticles}
 ${omittedArticles > 0 ? `<truncated>${omittedArticles} additional articles omitted.</truncated>` : ""}
-</articles>
+</articles>${socialSourcesBlock}
 </event>`;
 }
 
@@ -226,6 +400,9 @@ function formatNewsletter(newsletter: MonitorNewsletterDto): string {
     )
     .join("\n");
   const omittedStories = stories.length - MAX_STORIES_PER_ITEM;
+  const socialSourcesBlock = formatSocialSourcesBlock(
+    collectSocialSources(newsletter)
+  );
 
   return `<newsletter uuid="${escapeAttribute(newsletter.uuid)}">
 Title: ${text(newsletter.title)}
@@ -241,7 +418,7 @@ ${omittedArticles > 0 ? `<truncated>${omittedArticles} additional articles omitt
 <stories>
 ${formattedStories}
 ${omittedStories > 0 ? `<truncated>${omittedStories} additional stories omitted.</truncated>` : ""}
-</stories>
+</stories>${socialSourcesBlock}
 </newsletter>`;
 }
 
