@@ -58,6 +58,7 @@ import {
   tikTokPostsTool,
   podcastEpisodesTool,
   youtubeVideosTool,
+  youtubeChannelVideosTool,
 } from "./tools/social";
 import { SIGNAL_TOOL_NAMES } from "./tools/selection";
 import { WORKSPACE_DIR, DATA_DIR, OUTPUT_DIR } from "./constants";
@@ -98,9 +99,10 @@ export function buildInstructions(activeTools: ReadonlySet<string>): string {
     bullet([redditPostsTool], "Reddit posts, optionally in one subreddit. No X operators."),
     bullet([linkedInPostsTool], "LinkedIn keyword search. No X operators."),
     bullet([linkedInPersonActivityTool, linkedInCompanyPostsTool], "activity or company posts from a supplied or verified LinkedIn URL; never guess URLs. COMMENTS and REACTIONS are posts the person engaged with, not necessarily their comment text."),
-    bullet([instagramPostsTool, tikTokPostsTool], "public Instagram/TikTok posts by keyword list (OR across entries; ALL_WORDS or EXACT_PHRASE), matching captions, transcripts, on-screen text, and hashtags. Offset-paginated (`nextOffset`)."),
-    bullet([podcastEpisodesTool], "podcast episodes by what is said in them (Boolean/phrase/proximity/wildcard query). Returns summaries and matching transcript/title/description highlights, not full transcripts. Page-paginated (`nextPage`)."),
+    bullet([instagramPostsTool, tikTokPostsTool], "public Instagram/TikTok posts by keyword list and/or account handles (supports excludeHandles, language, country, searchFields, excludeKeywords), matching captions, transcripts, on-screen text, and hashtags. Offset-paginated (`nextOffset`)."),
+    bullet([podcastEpisodesTool], "podcast episodes by what is said in them (Boolean/phrase/proximity/wildcard query, optional `searchFields`). Returns summaries and matching transcript/title/description highlights, not full transcripts. Page-paginated (`nextPage`)."),
     bullet([youtubeVideosTool], "YouTube videos or Shorts (YouTube syntax: phrases, `OR`, `-term`, `intitle:`; no `AND`/parentheses). Videos include exact publish dates and descriptions; Shorts return only id, title, URL, and view count. No transcripts."),
+    bullet([youtubeChannelVideosTool], "uploads from a specific YouTube channel by `handle` or `channelId`, sorted by `LATEST` or `POPULAR`."),
   ].join("");
   const socialMonitorToolNames = [createMonitorTool, updateMonitorTool]
     .map((t) => t.name)
@@ -210,7 +212,7 @@ export const MCP_INSTRUCTIONS = buildInstructions(
       wikipediaVectorTool, newsVectorTool, summarizeTool, xPostsTool,
       redditPostsTool, linkedInPostsTool, linkedInPersonActivityTool,
       linkedInCompanyPostsTool, instagramPostsTool, tikTokPostsTool,
-      podcastEpisodesTool, youtubeVideosTool, avgSentimentTool, articleCountsTool,
+      podcastEpisodesTool, youtubeVideosTool, youtubeChannelVideosTool, avgSentimentTool, articleCountsTool,
       topEntitiesTool, topPeopleTool, topCompaniesTool, storyStatsTool,
       apiAccessTool, watchlistsTool, sourceGroupsTool, contactPointsTool,
       articleRefreshTool, listMonitorsTool, getMonitorTool, getMonitorEventsTool,

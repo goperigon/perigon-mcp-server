@@ -104,9 +104,7 @@ Description: ${person.description ?? "N/A"}
         q: personName,
         from: fromDate,
         to: today,
-        country: country
-          ? [country.toLowerCase()]
-          : [...CONSTANTS.DEFAULT_COUNTRIES],
+        ...(country ? { country: [country.toLowerCase()] } : {}),
         size: limit,
         sortBy: "date",
         showNumResults: true,
@@ -115,11 +113,7 @@ Description: ${person.description ?? "N/A"}
 
       if (newsResult.numResults === 0) {
         return toolResult(
-          withDefaultCountryNote(
-            `No recent news found for "${personName}" in the last ${days} days.${personInfo}`,
-            !country,
-            SINGLE_COUNTRY_HINT,
-          ),
+          `No recent news found for "${personName}" in the last ${days} days.${personInfo}`,
         );
       }
 
@@ -144,7 +138,7 @@ Journalist Ids: ${journalistIds}
       output += articles.join("\n\n");
       output += "\n</articles>";
 
-      return toolResult(withDefaultCountryNote(output, !country, SINGLE_COUNTRY_HINT));
+      return toolResult(output);
     } catch (error) {
       console.error("Error getting person news:", error);
       return toolResult(

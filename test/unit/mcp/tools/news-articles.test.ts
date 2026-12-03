@@ -89,7 +89,7 @@ describe("searchNewsArticles", () => {
 
     const calls = requestsOf(perigon, "searchArticlesFull");
     expect(calls.map((call) => call.country)).toEqual([
-      ["us"],
+      undefined,
       undefined,
       undefined,
       ["fr"],
@@ -98,9 +98,7 @@ describe("searchNewsArticles", () => {
       undefined,
     ]);
     expect(calls[1].city).toEqual(["Paris"]);
-    expect(outputs[0]).toStartWith("<note>No country filter was given, so the default country filter was applied: us.");
-    expect(outputs[0]).toContain("countries: [] for all countries");
-    for (const output of outputs.slice(1)) {
+    for (const output of outputs) {
       expect(output).not.toContain("<note>");
     }
   });
@@ -112,10 +110,7 @@ describe("searchNewsArticles", () => {
     const handler = searchNewsArticles(perigon);
     const args = newsArticlesArgs.parse({});
     const result = await handler(args);
-    expect(getText(result)).toStartWith(
-      "<note>No country filter was given, so the default country filter was applied: us."
-    );
-    expect(getText(result)).toEndWith("No results found");
+    expect(getText(result)).toBe("No results found");
   });
 
   test("location triggers applyLocationFilter and sets q when no query", async () => {

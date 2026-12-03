@@ -647,21 +647,61 @@ function hasLinkedInSearchScope(query: {
 }
 
 const monitorKeywordQueryArgs = (platform: string) =>
-  z.object({
-    keywords: z
-      .array(z.string().trim().min(1).max(100))
-      .min(1)
-      .max(20)
-      .describe(
-        `1-20 ${platform} keywords (OR across entries); matches captions, transcripts, on-screen text, and hashtags.`
-      ),
-    matchMode: z
-      .enum(["ALL_WORDS", "EXACT_PHRASE"])
-      .default("ALL_WORDS")
-      .describe(
-        "ALL_WORDS (default): all words in a keyword entry must appear. EXACT_PHRASE: words in order."
-      )
-  });
+  z
+    .object({
+      keywords: z
+        .array(z.string().trim().min(1).max(100))
+        .max(20)
+        .optional()
+        .describe(
+          `Up to 20 ${platform} keywords (OR across entries); matches captions, transcripts, on-screen text, and hashtags. Optional when handles is provided.`
+        ),
+      matchMode: z
+        .enum(["ALL_WORDS", "EXACT_PHRASE"])
+        .default("ALL_WORDS")
+        .describe(
+          "ALL_WORDS (default): all words in a keyword entry must appear. EXACT_PHRASE: words in order."
+        ),
+      handles: z
+        .array(z.string().trim().min(1))
+        .max(250)
+        .optional()
+        .describe(
+          `${platform} account handles to include (with or without leading @). Can be used alone or with keywords.`
+        ),
+      excludeHandles: z
+        .array(z.string().trim().min(1))
+        .max(250)
+        .optional()
+        .describe(`${platform} account handles to exclude.`),
+      language: z
+        .string()
+        .trim()
+        .regex(/^[A-Za-z]{2}$/, "language must be a two-letter ISO 639-1 code")
+        .optional()
+        .describe("Two-letter ISO 639-1 language code (e.g. en, ko, ja)."),
+      country: z
+        .string()
+        .trim()
+        .regex(/^[A-Za-z]{2}$/, "country must be a two-letter ISO 3166-1 code")
+        .optional()
+        .describe("Two-letter ISO 3166-1 country code (e.g. US, KR, JP)."),
+      searchFields: z
+        .array(z.enum(["CAPTION", "TRANSCRIPT", "ON_SCREEN_TEXT", "HASHTAGS"]))
+        .optional()
+        .describe("Fields to search; omit to search all fields."),
+      excludeKeywords: z
+        .array(z.string().trim().min(1).max(100))
+        .max(20)
+        .optional()
+        .describe("Keywords or phrases to exclude across the enabled search fields.")
+    })
+    .refine(
+      (q) => (q.keywords?.length ?? 0) > 0 || (q.handles?.length ?? 0) > 0,
+      {
+        message: `${platform} query needs at least one keyword or handle.`
+      }
+    );
 
 export const monitorInstagramQueryArgs = () =>
   monitorKeywordQueryArgs("Instagram");
@@ -682,29 +722,46 @@ export const monitorPodcastQueryArgs = () =>
       .trim()
       .regex(/^[A-Za-z]{2}$/, "language must be a two-letter ISO 639-1 code")
       .optional()
-      .describe("Two-letter ISO 639-1 language code (e.g. en). Omit for all languages.")
+      .describe("Two-letter ISO 639-1 language code (e.g. en). Omit for all languages."),
+    searchFields: z
+      .array(z.enum(["TRANSCRIPTION", "TITLE", "DESCRIPTION"]))
+      .optional()
+      .describe("Fields to search (`TRANSCRIPTION`, `TITLE`, `DESCRIPTION`). Omit for all fields.")
   });
 
 export const monitorYoutubeQueryArgs = () =>
-  z.object({
-    query: z
-      .string()
-      .trim()
-      .min(1)
-      .describe(
-        "YouTube search syntax: terms, phrases, OR, -term, intitle:. No AND or parentheses."
-      ),
-    language: z
-      .string()
-      .trim()
-      .regex(/^[A-Za-z]{2}$/, "language must be a two-letter ISO 639-1 code")
-      .optional()
-      .describe("Two-letter ISO 639-1 language code (e.g. en). Omit for all languages."),
-    includeShorts: z
-      .boolean()
-      .default(false)
-      .describe("Also monitor YouTube Shorts (separate search per run).")
-  });
+  z
+    .object({
+      query: z
+        .string()
+        .trim()
+        .min(1)
+        .optional()
+        .describe(
+          "YouTube search syntax: terms, phrases, OR, -term, intitle:. No AND or parentheses. Optional when channelHandles is provided."
+        ),
+      channelHandles: z
+        .array(z.string().trim().min(1))
+        .max(250)
+        .optional()
+        .describe("YouTube channel handles (with or without @) to monitor chronologically."),
+      language: z
+        .string()
+        .trim()
+        .regex(/^[A-Za-z]{2}$/, "language must be a two-letter ISO 639-1 code")
+        .optional()
+        .describe("Two-letter ISO 639-1 language code (e.g. en). Omit for all languages."),
+      includeShorts: z
+        .boolean()
+        .default(false)
+        .describe("Also monitor YouTube Shorts (separate search per run).")
+    })
+    .refine(
+      (q) => Boolean(q.query?.trim()) || (q.channelHandles?.length ?? 0) > 0,
+      {
+        message: "youtubeQuery needs a query or at least one channelHandle."
+      }
+    );
 
 type MonitorSocialQueryField =
   | "xQuery"

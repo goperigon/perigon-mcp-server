@@ -13,13 +13,40 @@ const cursorArg = z
     "Cursor from a previous call's output. Requires the same url and type as that call.",
   );
 
+function normalizeLinkedInUrlInput(value: unknown): unknown {
+  if (typeof value !== "string") return value;
+  let candidate = value.trim();
+  if (!candidate) return candidate;
+  if (/^(?:[a-z0-9-]+\.)*linkedin\.com\//i.test(candidate)) {
+    candidate = `https://${candidate}`;
+  }
+  if (!/^https?:\/\//i.test(candidate)) {
+    return candidate;
+  }
+  try {
+    const parsed = new URL(candidate);
+    const host = parsed.hostname.toLowerCase();
+    if (host === "linkedin.com" || host.endsWith(".linkedin.com")) {
+      const path = parsed.pathname.replace(/\/+$/, "");
+      return `https://www.linkedin.com${path}`;
+    }
+  } catch {
+    // Let `.url()` handle invalid URLs.
+  }
+  return candidate;
+}
+
 export const linkedInPersonActivityArgs = z.object({
   url: z
-    .string()
-    .trim()
-    .url()
+    .preprocess(
+      normalizeLinkedInUrlInput,
+      z
+        .string()
+        .trim()
+        .url(),
+    )
     .describe(
-      "LinkedIn profile URL, e.g. https://www.linkedin.com/in/williamhgates. Resolve the person's profile URL first; never guess one.",
+      "LinkedIn profile URL, e.g. https://www.linkedin.com/in/williamhgates (or bare linkedin.com/in/...). Resolve the person's profile URL first; never guess one.",
     ),
   type: z
     .enum(["POSTS", "COMMENTS", "REACTIONS"])
@@ -32,11 +59,15 @@ export const linkedInPersonActivityArgs = z.object({
 
 export const linkedInCompanyPostsArgs = z.object({
   url: z
-    .string()
-    .trim()
-    .url()
+    .preprocess(
+      normalizeLinkedInUrlInput,
+      z
+        .string()
+        .trim()
+        .url(),
+    )
     .describe(
-      "LinkedIn company page URL, e.g. https://www.linkedin.com/company/google. Resolve the company's page URL first; never guess one.",
+      "LinkedIn company page URL, e.g. https://www.linkedin.com/company/google (or bare linkedin.com/company/...). Resolve the company's page URL first; never guess one.",
     ),
   type: z
     .enum(["ALL", "ARTICLES", "DOCUMENTS"])

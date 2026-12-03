@@ -119,33 +119,16 @@ describe("formatWikidataDate", () => {
 });
 
 describe("withDefaultCountryNote", () => {
-  test("returns the text unchanged when the default was not applied", () => {
+  test("returns the text unchanged when no default country is applied", () => {
     expect(withDefaultCountryNote("body", false)).toBe("body");
-  });
-
-  test("prefixes a note naming the default country and how to change it", () => {
-    expect(withDefaultCountryNote("body", true)).toBe(
-      "<note>No country filter was given, so the default country filter was applied: us. Pass countries to search other countries, or countries: [] for all countries.</note>\n\nbody"
-    );
-  });
-
-  test("accepts a tool-specific hint", () => {
-    expect(withDefaultCountryNote("body", true, SINGLE_COUNTRY_HINT)).toContain(
-      `applied: us. ${SINGLE_COUNTRY_HINT}</note>`
-    );
+    expect(withDefaultCountryNote("body", true, SINGLE_COUNTRY_HINT)).toBe("body");
   });
 });
 
 describe("describeDefaultCountry", () => {
-  test("lists the filters that suppress the default", () => {
-    expect(describeDefaultCountry(["countries", "cities", "states"])).toBe(
-      "Results default to country us when none of countries, cities or states is given, and the response then starts with a <note>; countries: [] searches all."
-    );
-  });
-
-  test("handles a single filter and a custom hint", () => {
-    expect(describeDefaultCountry(["country"], "pass country")).toBe(
-      "Results default to country us when country is not given, and the response then starts with a <note>; pass country."
+  test("documents worldwide default", () => {
+    expect(describeDefaultCountry(["countries", "cities", "states"])).toContain(
+      "worldwide"
     );
   });
 });

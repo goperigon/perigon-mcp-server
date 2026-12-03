@@ -115,3 +115,70 @@ export const youtubeVideosTool = {
   },
   createHandler: (perigon: Perigon) => searchYoutubeVideos(perigon),
 } satisfies ToolDefinition<typeof youtubeVideosArgs>;
+
+export const youtubeChannelVideosArgs = z.object({
+  handle: z
+    .string()
+    .trim()
+    .min(1)
+    .optional()
+    .describe("YouTube channel handle (with or without leading @). Provide handle or channelId."),
+  channelId: z
+    .string()
+    .trim()
+    .min(1)
+    .optional()
+    .describe("YouTube channel ID (e.g. UC...). Provide handle or channelId."),
+  sort: z
+    .enum(["LATEST", "POPULAR"])
+    .optional()
+    .describe("LATEST (default, newest uploads first) or POPULAR (most viewed)."),
+  cursor: z
+    .string()
+    .optional()
+    .describe("Pass nextCursor from a previous call's output with identical handle/channelId and sort."),
+});
+
+export function getYoutubeChannelVideos(
+  perigon: Perigon,
+): ToolCallback<typeof youtubeChannelVideosArgs> {
+  return async (
+    args: z.infer<typeof youtubeChannelVideosArgs>,
+  ): Promise<CallToolResult> => {
+    if (!args.handle && !args.channelId) {
+      return toolResult(
+        "Error: Provide either handle or channelId to fetch YouTube channel videos.",
+      );
+    }
+    try {
+      const result = await perigon.getYoutubeChannelVideos(args);
+      if (result.results.length === 0 && !result.nextCursor) return noResults;
+      return toolResult(
+        [
+          resultHeader(result, "YouTube channel videos"),
+          ...result.results.map(formatYoutubeVideo),
+          cursorFooter(result),
+        ].join("\n\n"),
+      );
+    } catch (error) {
+      console.error("Error fetching YouTube channel videos:", error);
+      return toolResult(
+        `Error: Failed to fetch YouTube channel videos: ${await createErrorMessage(error)}`,
+      );
+    }
+  };
+}
+
+export const youtubeChannelVideosTool = {
+  name: "get_youtube_channel_videos",
+  title: "Get YouTube channel videos",
+  description: `Get videos uploaded by a specific YouTube channel by handle or channelId, sorted by LATEST (chronological) or POPULAR. Use this when monitoring or inspecting a specific creator or company YouTube channel. ${SOCIAL_QUOTA_NOTE}`,
+  parameters: youtubeChannelVideosArgs,
+  annotations: {
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: false,
+    openWorldHint: true,
+  },
+  createHandler: (perigon: Perigon) => getYoutubeChannelVideos(perigon),
+} satisfies ToolDefinition<typeof youtubeChannelVideosArgs>;

@@ -14,10 +14,10 @@ import {
 export const instagramPostsArgs = z.object({
   keywords: z
     .array(z.string().trim().min(1).max(100))
-    .min(1)
     .max(20)
+    .optional()
     .describe(
-      "1-20 keywords (max 100 chars each); posts matching any entry are returned (OR across entries). Matches captions, transcripts, on-screen text, and hashtags. No X operators.",
+      "Up to 20 keywords (max 100 chars each); posts matching any entry are returned (OR across entries). Matches captions, transcripts, on-screen text, and hashtags. Optional when handles is provided. No X operators.",
     ),
   matchMode: z
     .enum(["ALL_WORDS", "EXACT_PHRASE"])
@@ -25,6 +25,41 @@ export const instagramPostsArgs = z.object({
     .describe(
       "ALL_WORDS (default): all words in a keyword entry must appear in any order. EXACT_PHRASE: words must appear together in order.",
     ),
+  handles: z
+    .array(z.string().trim().min(1))
+    .max(250)
+    .optional()
+    .describe(
+      "Instagram account handles to include (with or without leading @). Can be used alone to fetch an account's posts, or combined with keywords.",
+    ),
+  excludeHandles: z
+    .array(z.string().trim().min(1))
+    .max(250)
+    .optional()
+    .describe("Instagram account handles to exclude (with or without leading @)."),
+  language: z
+    .string()
+    .trim()
+    .regex(/^[A-Za-z]{2}$/, "language must be a two-letter ISO 639-1 code")
+    .optional()
+    .describe("Two-letter ISO 639-1 language code (e.g. en, ko, ja)."),
+  country: z
+    .string()
+    .trim()
+    .regex(/^[A-Za-z]{2}$/, "country must be a two-letter ISO 3166-1 code")
+    .optional()
+    .describe("Two-letter ISO 3166-1 country code (e.g. US, KR, JP)."),
+  searchFields: z
+    .array(z.enum(["CAPTION", "TRANSCRIPT", "ON_SCREEN_TEXT", "HASHTAGS"]))
+    .optional()
+    .describe(
+      "Fields to search (`CAPTION`, `TRANSCRIPT`, `ON_SCREEN_TEXT`, `HASHTAGS`). Omit to search all fields.",
+    ),
+  excludeKeywords: z
+    .array(z.string().trim().min(1).max(100))
+    .max(20)
+    .optional()
+    .describe("Keywords or phrases to exclude across the enabled search fields."),
   from: z
     .string()
     .optional()
@@ -54,6 +89,11 @@ export function searchInstagramPosts(
   return async (
     args: z.infer<typeof instagramPostsArgs>,
   ): Promise<CallToolResult> => {
+    if (!args.keywords?.length && !args.handles?.length) {
+      return toolResult(
+        "Error: Provide at least one keyword or handle to search Instagram posts.",
+      );
+    }
     try {
       const result = await perigon.searchInstagramPosts(args);
       if (result.results.length === 0 && result.nextOffset == null) {
@@ -80,7 +120,7 @@ export function searchInstagramPosts(
 export const instagramPostsTool = {
   name: "search_instagram_posts",
   title: "Search Instagram posts",
-  description: `Search public Instagram posts and reels by keyword, newest first. Matches captions, spoken transcripts, on-screen text, and hashtags. ${SOCIAL_QUOTA_NOTE}`,
+  description: `Search public Instagram posts and reels by keyword and/or account handle, newest first. Supports handles, excludeHandles, language, country, searchFields, and excludeKeywords. Matches captions, spoken transcripts, on-screen text, and hashtags. ${SOCIAL_QUOTA_NOTE}`,
   parameters: instagramPostsArgs,
   annotations: {
     readOnlyHint: true,

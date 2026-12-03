@@ -21,7 +21,7 @@ export const locationArgs = z.object({
       return countries.map((country) => country.toLowerCase());
     })
     .describe(
-      "Country codes, 2-letter lowercase (e.g. us, gb). Defaults to us without another geographic filter; [] = all countries.",
+      "Country codes, 2-letter lowercase (e.g. us, gb, kr, jp). Omit to search worldwide.",
     ),
   states: z
     .array(z.string())
@@ -102,23 +102,14 @@ export const createBaseSearchArgs = () =>
     ...defaultArgs.shape,
   });
 /**
- * Resolve the country filter to send. The default country applies only when
- * the caller gave no geographic filter at all; an explicit [] means all countries.
+ * Resolve the country filter to send. Searches worldwide when omitted or empty.
  */
 export function resolveCountries(
   countries: string[] | undefined,
-  ...otherLocationFilters: unknown[]
+  ..._otherLocationFilters: unknown[]
 ): { country: string[] | undefined; defaultCountryApplied: boolean } {
-  if (countries !== undefined) {
-    return {
-      country: countries.length > 0 ? countries : undefined,
-      defaultCountryApplied: false,
-    };
-  }
-  const hasOtherFilter = otherLocationFilters.some((filter) =>
-    Array.isArray(filter) ? filter.length > 0 : Boolean(filter),
-  );
-  return hasOtherFilter
-    ? { country: undefined, defaultCountryApplied: false }
-    : { country: [...CONSTANTS.DEFAULT_COUNTRIES], defaultCountryApplied: true };
+  return {
+    country: countries && countries.length > 0 ? countries : undefined,
+    defaultCountryApplied: false,
+  };
 }
