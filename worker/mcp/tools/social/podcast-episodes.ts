@@ -56,6 +56,14 @@ export const podcastEpisodesArgs = z.object({
     .min(0)
     .optional()
     .describe("Minimum episode duration in seconds (e.g. 600 to skip trailers)."),
+  hasGuests: z
+    .boolean()
+    .optional()
+    .describe("Filter for episodes with (true) or without (false) guests."),
+  hasSponsors: z
+    .boolean()
+    .optional()
+    .describe("Filter for sponsored (true) or unsponsored (false) episodes."),
   sort: z
     .enum(["POSTED_AT", "RELEVANCE"])
     .optional()

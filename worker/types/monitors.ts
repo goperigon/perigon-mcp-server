@@ -173,6 +173,7 @@ export interface MonitorInstagramQuery {
   country?: string | null;
   searchFields?: MonitorKeywordSearchField[] | null;
   excludeKeywords?: string[] | null;
+  excludeLinkOnlyMatches?: boolean | null;
 }
 
 /** Keyword/handle-based monitor query for TikTok videos and photo posts. */
@@ -186,6 +187,7 @@ export interface MonitorTikTokQuery {
   country?: string | null;
   searchFields?: MonitorKeywordSearchField[] | null;
   excludeKeywords?: string[] | null;
+  excludeLinkOnlyMatches?: boolean | null;
 }
 
 /** Transcript/title/description monitor query for podcast episodes. */
@@ -194,6 +196,8 @@ export interface MonitorPodcastQuery {
   query: string;
   language?: string | null;
   searchFields?: MonitorPodcastSearchField[] | null;
+  hasGuests?: boolean | null;
+  hasSponsors?: boolean | null;
 }
 
 /** YouTube search/channel monitor query for videos and optional Shorts. */
@@ -202,6 +206,8 @@ export interface MonitorYoutubeQuery {
   query?: string | null;
   channelHandles?: string[] | null;
   language?: string | null;
+  region?: string | null;
+  duration?: "UNDER_3_MIN" | "BETWEEN_3_AND_20_MIN" | "OVER_20_MIN" | null;
   includeShorts?: boolean;
 }
 
