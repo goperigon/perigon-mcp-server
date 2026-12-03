@@ -37,7 +37,7 @@ export const personNewsArgs = z.object({
     .string()
     .length(2)
     .optional()
-    .describe("2-letter country code. Default us."),
+    .describe("2-letter country code (e.g. us, gb, de). Omit to search worldwide."),
 });
 
 /**

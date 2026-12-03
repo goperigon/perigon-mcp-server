@@ -31,7 +31,9 @@ import {
   xPostsArgs,
 } from "../../../../worker/mcp/tools/social/x-posts";
 import {
+  getYoutubeChannelVideos,
   searchYoutubeVideos,
+  youtubeChannelVideosArgs,
   youtubeVideosArgs,
 } from "../../../../worker/mcp/tools/social/youtube-videos";
 import {
@@ -509,5 +511,99 @@ describe("search_youtube_videos", () => {
     expect(output).toContain("Engagement: views 91000");
     expect(output).not.toContain("Description:");
     expect(output).not.toContain("Channel:");
+  });
+});
+
+describe("get_youtube_channel_videos", () => {
+  test("forwards handle and sort, and formats video and nextCursor", async () => {
+    const perigon = createMockPerigon({
+      getYoutubeChannelVideos: async () => ({
+        status: 200,
+        numResults: 1,
+        nextCursor: "chan_next",
+        results: [
+          {
+            id: "chan_vid_1",
+            url: "https://www.youtube.com/watch?v=chan_vid_1",
+            isShort: false,
+            title: "Channel keynote",
+            publishedAt: "2026-11-28T15:00:00Z",
+            viewCount: 12000,
+            channel: {
+              id: "UC_openai",
+              name: "OpenAI",
+              handle: "OpenAI",
+            },
+          },
+        ],
+      }),
+    });
+
+    const result = await getYoutubeChannelVideos(perigon)(
+      youtubeChannelVideosArgs.parse({
+        handle: "@OpenAI",
+        sort: "POPULAR",
+      }),
+    );
+
+    expect(firstRequestOf(perigon, "getYoutubeChannelVideos")).toEqual({
+      handle: "@OpenAI",
+      sort: "POPULAR",
+    });
+    const output = text(result);
+    expect(output).toContain('<youtube_video id="chan_vid_1"');
+    expect(output).toContain("Title: Channel keynote");
+    expect(output).toContain("Channel: OpenAI (@OpenAI)");
+    expect(output).toContain('cursor="chan_next"');
+  });
+
+  test("forwards channelId", async () => {
+    const perigon = createMockPerigon({
+      getYoutubeChannelVideos: async () => ({
+        status: 200,
+        numResults: 0,
+        results: [],
+      }),
+    });
+
+    const result = await getYoutubeChannelVideos(perigon)(
+      youtubeChannelVideosArgs.parse({
+        channelId: "UC_12345",
+      }),
+    );
+
+    expect(firstRequestOf(perigon, "getYoutubeChannelVideos")).toEqual({
+      channelId: "UC_12345",
+    });
+    expect(text(result)).toBe("No results found");
+  });
+
+  test("returns error when neither handle nor channelId is provided", async () => {
+    const perigon = createMockPerigon();
+    const result = await getYoutubeChannelVideos(perigon)(
+      youtubeChannelVideosArgs.parse({}),
+    );
+
+    expect(text(result)).toContain("Provide either handle or channelId");
+    expect(perigon.getYoutubeChannelVideos).not.toHaveBeenCalled();
+  });
+
+  test("preserves nextCursor when results page is empty", async () => {
+    const perigon = createMockPerigon({
+      getYoutubeChannelVideos: async () => ({
+        status: 200,
+        numResults: 0,
+        nextCursor: "page_2_cursor",
+        results: [],
+      }),
+    });
+
+    const result = await getYoutubeChannelVideos(perigon)(
+      youtubeChannelVideosArgs.parse({ handle: "OpenAI" }),
+    );
+
+    const output = text(result);
+    expect(output).not.toBe("No results found");
+    expect(output).toContain('cursor="page_2_cursor"');
   });
 });
