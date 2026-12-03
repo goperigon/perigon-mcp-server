@@ -694,7 +694,11 @@ const monitorKeywordQueryArgs = (platform: string) =>
         .array(z.string().trim().min(1).max(100))
         .max(20)
         .optional()
-        .describe("Keywords or phrases to exclude across the enabled search fields.")
+        .describe("Keywords or phrases to exclude across the enabled search fields."),
+      excludeLinkOnlyMatches: z
+        .boolean()
+        .optional()
+        .describe("Drop posts where keywords only appear inside caption URLs.")
     })
     .refine(
       (q) => (q.keywords?.length ?? 0) > 0 || (q.handles?.length ?? 0) > 0,
@@ -726,7 +730,15 @@ export const monitorPodcastQueryArgs = () =>
     searchFields: z
       .array(z.enum(["TRANSCRIPTION", "TITLE", "DESCRIPTION"]))
       .optional()
-      .describe("Fields to search (`TRANSCRIPTION`, `TITLE`, `DESCRIPTION`). Omit for all fields.")
+      .describe("Fields to search (`TRANSCRIPTION`, `TITLE`, `DESCRIPTION`). Omit for all fields."),
+    hasGuests: z
+      .boolean()
+      .optional()
+      .describe("Filter for episodes with (true) or without (false) guests."),
+    hasSponsors: z
+      .boolean()
+      .optional()
+      .describe("Filter for sponsored (true) or unsponsored (false) episodes.")
   });
 
 export const monitorYoutubeQueryArgs = () =>
@@ -751,6 +763,16 @@ export const monitorYoutubeQueryArgs = () =>
         .regex(/^[A-Za-z]{2}$/, "language must be a two-letter ISO 639-1 code")
         .optional()
         .describe("Two-letter ISO 639-1 language code (e.g. en). Omit for all languages."),
+      region: z
+        .string()
+        .trim()
+        .regex(/^[A-Za-z]{2}$/, "region must be a two-letter ISO 3166-1 code")
+        .optional()
+        .describe("Two-letter ISO 3166-1 country code (e.g. US, KR, JP)."),
+      duration: z
+        .enum(["UNDER_3_MIN", "BETWEEN_3_AND_20_MIN", "OVER_20_MIN"])
+        .optional()
+        .describe("Video length filter (regular videos only)."),
       includeShorts: z
         .boolean()
         .default(false)

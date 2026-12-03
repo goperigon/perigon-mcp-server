@@ -35,6 +35,16 @@ export const youtubeVideosArgs = z.object({
     .describe(
       "VIDEOS (default): exact publish dates and full descriptions. SHORTS: only id, title, URL, and view count.",
     ),
+  region: z
+    .string()
+    .trim()
+    .regex(/^[A-Za-z]{2}$/, "Two-letter ISO 3166-1 code")
+    .optional()
+    .describe("Two-letter ISO 3166-1 country code (e.g. US, KR, JP)."),
+  duration: z
+    .enum(["UNDER_3_MIN", "BETWEEN_3_AND_20_MIN", "OVER_20_MIN"])
+    .optional()
+    .describe("Video length filter (VIDEOS only; ignored for SHORTS)."),
   cursor: z
     .string()
     .optional()

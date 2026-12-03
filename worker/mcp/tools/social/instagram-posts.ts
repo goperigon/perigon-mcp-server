@@ -60,6 +60,14 @@ export const instagramPostsArgs = z.object({
     .max(20)
     .optional()
     .describe("Keywords or phrases to exclude across the enabled search fields."),
+  excludeLinkOnlyMatches: z
+    .boolean()
+    .optional()
+    .describe("Drop posts where keywords only appear inside caption URLs."),
+  sort: z
+    .enum(["PUBLISHED_AT", "VIEWS", "LIKES", "FOLLOWERS"])
+    .optional()
+    .describe("PUBLISHED_AT (default), VIEWS, LIKES, or FOLLOWERS."),
   from: z
     .string()
     .optional()

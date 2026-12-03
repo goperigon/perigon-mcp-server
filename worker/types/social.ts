@@ -176,6 +176,12 @@ export type KeywordPostSearchField =
   | "ON_SCREEN_TEXT"
   | "HASHTAGS";
 
+export type KeywordPostSort =
+  | "PUBLISHED_AT"
+  | "VIEWS"
+  | "LIKES"
+  | "FOLLOWERS";
+
 export interface KeywordPostSearchParams {
   keywords?: string[];
   matchMode?: KeywordPostMatchMode;
@@ -185,6 +191,8 @@ export interface KeywordPostSearchParams {
   country?: string;
   searchFields?: KeywordPostSearchField[];
   excludeKeywords?: string[];
+  excludeLinkOnlyMatches?: boolean;
+  sort?: KeywordPostSort;
   from?: string;
   to?: string;
   offset?: number;
@@ -232,6 +240,8 @@ export interface PodcastEpisodeSearchParams {
   podcastIds?: string[];
   categoryIds?: string[];
   minDurationSec?: number;
+  hasGuests?: boolean;
+  hasSponsors?: boolean;
   sort?: PodcastEpisodeSort;
   page?: number;
 }
@@ -272,12 +282,18 @@ export type YoutubeSort = "RELEVANCE" | "POPULAR";
 export type YoutubeVideoType = "VIDEOS" | "SHORTS";
 
 export type YoutubeChannelVideosSort = "LATEST" | "POPULAR";
+export type YoutubeDuration =
+  | "UNDER_3_MIN"
+  | "BETWEEN_3_AND_20_MIN"
+  | "OVER_20_MIN";
 
 export interface YoutubeVideoSearchParams {
   q: string;
   uploadDate?: YoutubeUploadDate;
   sort?: YoutubeSort;
   type?: YoutubeVideoType;
+  region?: string;
+  duration?: YoutubeDuration;
   cursor?: string;
 }
 

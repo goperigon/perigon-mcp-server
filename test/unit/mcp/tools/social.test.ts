@@ -607,3 +607,71 @@ describe("get_youtube_channel_videos", () => {
     expect(output).toContain('cursor="page_2_cursor"');
   });
 });
+
+describe("social vendor filter forwarding", () => {
+  test("forwards excludeLinkOnlyMatches and sort on Instagram and TikTok", async () => {
+    const perigon = createMockPerigon({
+      searchInstagramPosts: async () => ({ status: 200, numResults: 0, results: [] }),
+      searchTikTokPosts: async () => ({ status: 200, numResults: 0, results: [] }),
+    });
+
+    await searchInstagramPosts(perigon)(
+      instagramPostsArgs.parse({
+        keywords: ["Google"],
+        excludeLinkOnlyMatches: true,
+        sort: "VIEWS",
+      }),
+    );
+    expect(firstRequestOf(perigon, "searchInstagramPosts")).toMatchObject({
+      keywords: ["Google"],
+      excludeLinkOnlyMatches: true,
+      sort: "VIEWS",
+    });
+
+    await searchTikTokPosts(perigon)(
+      tikTokPostsArgs.parse({
+        keywords: ["AlphaFold"],
+        excludeLinkOnlyMatches: true,
+        sort: "LIKES",
+      }),
+    );
+    expect(firstRequestOf(perigon, "searchTikTokPosts")).toMatchObject({
+      keywords: ["AlphaFold"],
+      excludeLinkOnlyMatches: true,
+      sort: "LIKES",
+    });
+  });
+
+  test("forwards region and duration on YouTube and hasGuests/hasSponsors on Podcasts", async () => {
+    const perigon = createMockPerigon({
+      searchYoutubeVideos: async () => ({ status: 200, numResults: 0, results: [] }),
+      searchPodcastEpisodes: async () => ({ status: 200, numResults: 0, results: [] }),
+    });
+
+    await searchYoutubeVideos(perigon)(
+      youtubeVideosArgs.parse({
+        query: "AlphaFold",
+        region: "KR",
+        duration: "BETWEEN_3_AND_20_MIN",
+      }),
+    );
+    expect(firstRequestOf(perigon, "searchYoutubeVideos")).toMatchObject({
+      q: "AlphaFold",
+      region: "KR",
+      duration: "BETWEEN_3_AND_20_MIN",
+    });
+
+    await searchPodcastEpisodes(perigon)(
+      podcastEpisodesArgs.parse({
+        query: "openai",
+        hasGuests: true,
+        hasSponsors: false,
+      }),
+    );
+    expect(firstRequestOf(perigon, "searchPodcastEpisodes")).toMatchObject({
+      q: "openai",
+      hasGuests: true,
+      hasSponsors: false,
+    });
+  });
+});
