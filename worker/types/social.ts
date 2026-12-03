@@ -170,10 +170,21 @@ export interface SocialLinkedInFeedPost {
 }
 
 export type KeywordPostMatchMode = "ALL_WORDS" | "EXACT_PHRASE";
+export type KeywordPostSearchField =
+  | "CAPTION"
+  | "TRANSCRIPT"
+  | "ON_SCREEN_TEXT"
+  | "HASHTAGS";
 
 export interface KeywordPostSearchParams {
-  keywords: string[];
+  keywords?: string[];
   matchMode?: KeywordPostMatchMode;
+  handles?: string[];
+  excludeHandles?: string[];
+  language?: string;
+  country?: string;
+  searchFields?: KeywordPostSearchField[];
+  excludeKeywords?: string[];
   from?: string;
   to?: string;
   offset?: number;
@@ -210,12 +221,14 @@ export type SocialInstagramPost = SocialKeywordPost;
 export type SocialTikTokPost = SocialKeywordPost;
 
 export type PodcastEpisodeSort = "POSTED_AT" | "RELEVANCE";
+export type PodcastSearchField = "TRANSCRIPTION" | "TITLE" | "DESCRIPTION";
 
 export interface PodcastEpisodeSearchParams {
   q: string;
   from?: string;
   to?: string;
   language?: string;
+  searchFields?: PodcastSearchField[];
   podcastIds?: string[];
   categoryIds?: string[];
   minDurationSec?: number;
@@ -258,11 +271,20 @@ export type YoutubeUploadDate =
 export type YoutubeSort = "RELEVANCE" | "POPULAR";
 export type YoutubeVideoType = "VIDEOS" | "SHORTS";
 
+export type YoutubeChannelVideosSort = "LATEST" | "POPULAR";
+
 export interface YoutubeVideoSearchParams {
   q: string;
   uploadDate?: YoutubeUploadDate;
   sort?: YoutubeSort;
   type?: YoutubeVideoType;
+  cursor?: string;
+}
+
+export interface YoutubeChannelVideosParams {
+  handle?: string;
+  channelId?: string;
+  sort?: YoutubeChannelVideosSort;
   cursor?: string;
 }
 

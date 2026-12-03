@@ -152,19 +152,40 @@ export interface MonitorLinkedInQuery {
 }
 
 export type MonitorKeywordMatchMode = "ALL_WORDS" | "EXACT_PHRASE";
+export type MonitorKeywordSearchField =
+  | "CAPTION"
+  | "TRANSCRIPT"
+  | "ON_SCREEN_TEXT"
+  | "HASHTAGS";
+export type MonitorPodcastSearchField =
+  | "TRANSCRIPTION"
+  | "TITLE"
+  | "DESCRIPTION";
 
-/** Keyword-based monitor query for Instagram posts and reels. */
+/** Keyword/handle-based monitor query for Instagram posts and reels. */
 export interface MonitorInstagramQuery {
   version: number;
   keywords?: string[] | null;
   matchMode?: MonitorKeywordMatchMode | null;
+  handles?: string[] | null;
+  excludeHandles?: string[] | null;
+  language?: string | null;
+  country?: string | null;
+  searchFields?: MonitorKeywordSearchField[] | null;
+  excludeKeywords?: string[] | null;
 }
 
-/** Keyword-based monitor query for TikTok videos and photo posts. */
+/** Keyword/handle-based monitor query for TikTok videos and photo posts. */
 export interface MonitorTikTokQuery {
   version: number;
   keywords?: string[] | null;
   matchMode?: MonitorKeywordMatchMode | null;
+  handles?: string[] | null;
+  excludeHandles?: string[] | null;
+  language?: string | null;
+  country?: string | null;
+  searchFields?: MonitorKeywordSearchField[] | null;
+  excludeKeywords?: string[] | null;
 }
 
 /** Transcript/title/description monitor query for podcast episodes. */
@@ -172,12 +193,14 @@ export interface MonitorPodcastQuery {
   version: "V1";
   query: string;
   language?: string | null;
+  searchFields?: MonitorPodcastSearchField[] | null;
 }
 
-/** YouTube search monitor query for videos and optional Shorts. */
+/** YouTube search/channel monitor query for videos and optional Shorts. */
 export interface MonitorYoutubeQuery {
   version: "V1";
-  query: string;
+  query?: string | null;
+  channelHandles?: string[] | null;
   language?: string | null;
   includeShorts?: boolean;
 }

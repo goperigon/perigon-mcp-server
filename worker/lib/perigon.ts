@@ -48,6 +48,7 @@ import {
   SocialYoutubeVideo,
   TikTokPostSearchParams,
   XPostSearchParams,
+  YoutubeChannelVideosParams,
   YoutubeVideoSearchParams,
 } from "../types/social";
 import { typedFetch } from "./typed-fetch";
@@ -1231,6 +1232,12 @@ export class Perigon extends V1Api {
     params: YoutubeVideoSearchParams,
   ): Promise<SocialSearchResult<SocialYoutubeVideo>> {
     return await this.socialFetch("/youtube/videos", { ...params });
+  }
+
+  async getYoutubeChannelVideos(
+    params: YoutubeChannelVideosParams,
+  ): Promise<SocialSearchResult<SocialYoutubeVideo>> {
+    return await this.socialFetch("/youtube/channels/videos", { ...params });
   }
 
   // ── Article refresh (/v1/articles/refresh) — read-only per plan ────────

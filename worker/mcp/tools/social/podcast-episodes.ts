@@ -34,6 +34,12 @@ export const podcastEpisodesArgs = z.object({
     .regex(/^[A-Za-z]{2}$/, "language must be a two-letter ISO 639-1 code")
     .optional()
     .describe("Two-letter ISO 639-1 language code (e.g. en, es, de)."),
+  searchFields: z
+    .array(z.enum(["TRANSCRIPTION", "TITLE", "DESCRIPTION"]))
+    .optional()
+    .describe(
+      "Fields to search (`TRANSCRIPTION`, `TITLE`, `DESCRIPTION`). Omit to search all fields.",
+    ),
   podcastIds: z
     .array(z.string().trim().min(1))
     .max(50)

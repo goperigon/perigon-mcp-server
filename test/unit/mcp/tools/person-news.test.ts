@@ -31,11 +31,9 @@ describe("getPersonNews", () => {
     const articleCall = firstCallArgs<any>(perigon.searchArticles);
     expect(articleCall.q).toBe("Alice");
     expect(articleCall.sortBy).toBe("date");
-    expect(articleCall.country).toEqual(["us"]);
-    expect(text(result)).toStartWith(
-      "<note>No country filter was given, so the default country filter was applied: us. Pass country to search another country"
-    );
+    expect(articleCall.country).toBeUndefined();
     const t = text(result);
+    expect(t).not.toContain("<note>");
     expect(t).toContain('Recent news for "Alice"');
     expect(t).toContain("<person-context>");
     expect(t).toContain("Occupation: engineer, author");

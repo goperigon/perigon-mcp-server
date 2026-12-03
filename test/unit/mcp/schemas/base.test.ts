@@ -82,10 +82,10 @@ describe("defaultArgs (parseTime)", () => {
 });
 
 describe("resolveCountries", () => {
-  test("applies the default country when no geographic filter is given", () => {
+  test("searches worldwide when no geographic filter is given", () => {
     expect(resolveCountries(undefined, undefined, [], "")).toEqual({
-      country: ["us"],
-      defaultCountryApplied: true,
+      country: undefined,
+      defaultCountryApplied: false,
     });
   });
 

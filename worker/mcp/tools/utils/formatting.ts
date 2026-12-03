@@ -105,30 +105,23 @@ export function dateAttr(date: string | null | undefined): string {
  * applies; kept next to the response note so the two stay in sync.
  */
 export function describeDefaultCountry(
-  geoFilters: string[],
-  howToChange = "countries: [] searches all",
+  _geoFilters: string[],
+  _howToChange?: string,
 ): string {
-  const condition =
-    geoFilters.length > 1
-      ? `none of ${geoFilters.slice(0, -1).join(", ")} or ${geoFilters[geoFilters.length - 1]} is given`
-      : `${geoFilters[0]} is not given`;
-  return `Results default to country ${CONSTANTS.DEFAULT_COUNTRIES.join(", ")} when ${condition}, and the response then starts with a <note>; ${howToChange}.`;
+  return "Searches worldwide by default; pass country/countries to filter to specific countries.";
 }
 
-/** Hint for tools that take a single `country` and cannot search all countries. */
-export const SINGLE_COUNTRY_HINT =
-  "Pass country to search another country, or use search_news_articles with countries: [] for all countries.";
+/** Kept for compatibility with callers; no default country filter is applied. */
+export const SINGLE_COUNTRY_HINT = "";
 
 /**
- * Prefix a response with a note when the default country filter was applied,
- * so the model knows results are narrower than it asked for.
+ * Prefix a response with a note when a default country filter was applied.
  */
 export function withDefaultCountryNote(
   text: string,
   defaultCountryApplied: boolean,
-  howToChange = "Pass countries to search other countries, or countries: [] for all countries.",
+  _howToChange?: string,
 ): string {
   if (!defaultCountryApplied) return text;
-  const note = `<note>No country filter was given, so the default country filter was applied: ${CONSTANTS.DEFAULT_COUNTRIES.join(", ")}. ${howToChange}</note>`;
-  return `${note}\n\n${text}`;
+  return text;
 }

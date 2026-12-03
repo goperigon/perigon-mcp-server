@@ -168,10 +168,7 @@ describe("searchNewsStories", () => {
       searchStoriesFull: async () => emptyStoriesFixture,
     });
     const result = await searchNewsStories(perigon)(newsStoriesArgs.parse({}));
-    expect(text(result)).toStartWith(
-      "<note>No country filter was given, so the default country filter was applied: us."
-    );
-    expect(text(result)).toEndWith("No results found");
+    expect(text(result)).toBe("No results found");
   });
 
   test("error path returns 'Error: Failed to search news stories:'", async () => {

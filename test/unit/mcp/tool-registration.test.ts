@@ -147,9 +147,9 @@ describe("resolveSocialToolsForSession", () => {
     expect(resolveSocialToolsForSession([SocialSource.PODCAST], null)).toEqual([
       "search_podcast_episodes",
     ]);
-    expect(resolveSocialToolsForSession([SocialSource.YOUTUBE], null)).toEqual([
-      "search_youtube_videos",
-    ]);
+    expect(
+      resolveSocialToolsForSession([SocialSource.YOUTUBE], null).sort(),
+    ).toEqual(["get_youtube_channel_videos", "search_youtube_videos"]);
   });
 
   test("unknown future sources are ignored", () => {

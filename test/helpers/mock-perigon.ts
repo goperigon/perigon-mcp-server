@@ -70,6 +70,11 @@ export interface MockPerigonOverrides {
   searchLinkedInPosts?: AnyAsyncFn;
   getLinkedInPersonActivity?: AnyAsyncFn;
   getLinkedInCompanyPosts?: AnyAsyncFn;
+  searchInstagramPosts?: AnyAsyncFn;
+  searchTikTokPosts?: AnyAsyncFn;
+  searchPodcastEpisodes?: AnyAsyncFn;
+  searchYoutubeVideos?: AnyAsyncFn;
+  getYoutubeChannelVideos?: AnyAsyncFn;
 }
 
 const ALL_METHODS = [
@@ -132,6 +137,7 @@ const ALL_METHODS = [
   "searchTikTokPosts",
   "searchPodcastEpisodes",
   "searchYoutubeVideos",
+  "getYoutubeChannelVideos",
 ] as const;
 
 type MockedMethod = (typeof ALL_METHODS)[number];

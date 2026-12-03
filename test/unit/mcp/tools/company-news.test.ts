@@ -38,10 +38,8 @@ describe("getCompanyNews", () => {
 
     const articleCall = firstCallArgs<any>(perigon.searchArticles);
     expect(articleCall.q).toBe("Acme");
-    expect(articleCall.country).toEqual(["us"]);
-    expect(text(result)).toStartWith(
-      "<note>No country filter was given, so the default country filter was applied: us. Pass country to search another country"
-    );
+    expect(articleCall.country).toBeUndefined();
+    expect(text(result)).not.toContain("<note>");
     expect(articleCall.size).toBe(5);
     expect(articleCall.sortBy).toBe("date");
     expect(articleCall.showNumResults).toBe(true);

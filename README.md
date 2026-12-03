@@ -253,6 +253,7 @@ Registered by default when your organization has access to the listed social sou
 | `search_tiktok_posts` | Social: `TIKTOK` | Public TikTok videos and photo posts by keyword (captions, transcripts, on-screen text, hashtags). |
 | `search_podcast_episodes` | Social: `PODCAST` | Podcast episodes by transcript, title, or description (summaries and highlights, not full transcripts). |
 | `search_youtube_videos` | Social: `YOUTUBE` | YouTube videos or Shorts (no transcripts; Shorts return compact metadata only). |
+| `get_youtube_channel_videos` | Social: `YOUTUBE` | Chronological or popular uploads from a specific YouTube channel by handle or channel ID. |
 
 #### Stats
 

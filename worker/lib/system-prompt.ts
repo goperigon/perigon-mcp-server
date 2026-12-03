@@ -108,13 +108,15 @@ const SOCIAL_TOOL_GUIDES: Record<SocialToolName, string> = {
   get_linkedin_company_posts:
     "- **get_linkedin_company_posts**: A company page's recent posts from a supplied or verified LinkedIn page URL. Never guess page URLs.",
   search_instagram_posts:
-    "- **search_instagram_posts**: Public Instagram posts and reels by keyword list (captions, transcripts, on-screen text, hashtags). Paginate with nextOffset.",
+    "- **search_instagram_posts**: Public Instagram posts and reels by keyword list and/or account handles (supports excludeHandles, language, country, searchFields, excludeKeywords). Paginate with nextOffset.",
   search_tiktok_posts:
-    "- **search_tiktok_posts**: Public TikTok videos and photo posts by keyword list (captions, transcripts, on-screen text, hashtags). Paginate with nextOffset.",
+    "- **search_tiktok_posts**: Public TikTok videos and photo posts by keyword list and/or account handles (supports excludeHandles, language, country, searchFields, excludeKeywords). Paginate with nextOffset.",
   search_podcast_episodes:
-    "- **search_podcast_episodes**: Podcast episodes by transcript, title, or description. Returns summaries and matching highlights, not full transcripts. Paginate with nextPage.",
+    "- **search_podcast_episodes**: Podcast episodes by transcript, title, or description (optional searchFields). Returns summaries and matching highlights, not full transcripts. Paginate with nextPage.",
   search_youtube_videos:
     "- **search_youtube_videos**: YouTube videos or Shorts (phrases, OR, -term, intitle:; no AND/parentheses). Shorts omit publish dates and descriptions. No transcripts.",
+  get_youtube_channel_videos:
+    "- **get_youtube_channel_videos**: Videos uploaded by a specific YouTube channel by handle or channelId, sorted by LATEST or POPULAR.",
 };
 
 function buildSocialGuide(socialToolNames: readonly SocialToolName[]): string {
