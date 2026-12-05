@@ -338,6 +338,31 @@ describe("search_instagram_posts", () => {
     expect(output).toContain("On-screen text: Battery test: 8 hours");
     expect(output).toContain("offset=20");
   });
+
+  test("truncates oversized matchedSnippets to respect the text cap", async () => {
+    const perigon = createMockPerigon({
+      searchInstagramPosts: async () => ({
+        status: 200,
+        numResults: 1,
+        results: [
+          {
+            id: "ig_long",
+            platformId: "Long1",
+            url: "https://www.instagram.com/reel/Long1/",
+            matchedSnippets: ["a".repeat(1000), "b".repeat(1000)],
+          },
+        ],
+      }),
+    });
+
+    const result = await searchInstagramPosts(perigon)(
+      instagramPostsArgs.parse({ keywords: ["test"] }),
+    );
+
+    const output = text(result);
+    expect(output).toContain("Matched snippets: ");
+    expect(output).toContain("… [truncated]");
+  });
 });
 
 describe("search_tiktok_posts", () => {

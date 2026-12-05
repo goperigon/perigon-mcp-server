@@ -1,4 +1,6 @@
 import { describe, expect, it } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import {
   statsFilterArgs,
   statsFilters,
@@ -8,8 +10,13 @@ import {
   countLinkedInOperators,
   linkedInPostsArgs,
 } from "../../../worker/mcp/tools/social/linkedin-posts";
-import { CHAINING_REFERENCE } from "../../../worker/mcp/reference-resources";
+import {
+  CHAINING_REFERENCE,
+  FIELDS_REFERENCE,
+} from "../../../worker/mcp/reference-resources";
 import { MCP_INSTRUCTIONS } from "../../../worker/mcp/instructions";
+import { TOOL_DEFINITIONS } from "../../../worker/mcp/tools";
+import { SOCIAL_TOOL_DEFINITIONS } from "../../../worker/mcp/tools/social";
 
 describe("MCP stats geo and headline filters", () => {
   it("parses and forwards title, state, city, and sourceCountry filters", () => {
@@ -81,5 +88,57 @@ describe("MCP cross-endpoint research playbooks", () => {
     expect(MCP_INSTRUCTIONS).toContain("creator/influencer discovery");
     expect(MCP_INSTRUCTIONS).toContain("news-to-social");
     expect(MCP_INSTRUCTIONS).toContain("unindexed-entity fallback");
+  });
+
+  it("only references registered MCP tools inside rendered reference resources", () => {
+    const registered = new Set([
+      ...Object.keys(TOOL_DEFINITIONS),
+      ...Object.keys(SOCIAL_TOOL_DEFINITIONS),
+    ]);
+    const insightsOnlyTools = [
+      "get_news_trend",
+      "get_user_context",
+      "get_linkedin_profile",
+      "get_linkedin_profile_posts",
+      "render_dashboard",
+      "search_docs",
+      "web_search",
+      "web_fetch",
+      "read_skill",
+    ];
+    const allKnownTools = new Set([...registered, ...insightsOnlyTools]);
+    const text = `${FIELDS_REFERENCE}\n${CHAINING_REFERENCE}`;
+    const referenced = new Set<string>();
+    for (const match of text.matchAll(/\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b/g)) {
+      if (allKnownTools.has(match[0])) {
+        referenced.add(match[0]);
+      }
+    }
+    const unregistered = [...referenced].filter((name) => !registered.has(name));
+    expect(unregistered).toEqual([]);
+  });
+
+  it("keeps all 6 distributed SKILL.md files in sync across skills, marketplace, and raycast", () => {
+    const root = join(import.meta.dir, "../../..");
+    const newsCopies = [
+      "skills/news-research/SKILL.md",
+      "marketplace/perigon/skills/perigon-news-research/SKILL.md",
+      "raycast/skills/perigon-news-research/SKILL.md",
+    ].map((relPath) => readFileSync(join(root, relPath), "utf8"));
+    for (const copy of newsCopies.slice(1)) {
+      expect(copy).toBe(newsCopies[0]);
+    }
+    expect(newsCopies[0]).toContain("signal_insights_create_workspace");
+
+    const monitorCopies = [
+      "skills/monitor-insights/SKILL.md",
+      "marketplace/perigon/skills/perigon-monitor-insights/SKILL.md",
+      "raycast/skills/perigon-monitor-insights/SKILL.md",
+    ].map((relPath) => readFileSync(join(root, relPath), "utf8"));
+    for (const copy of monitorCopies.slice(1)) {
+      expect(copy).toBe(monitorCopies[0]);
+    }
+    expect(monitorCopies[0]).toContain("`STOPPED`");
+    expect(monitorCopies[0]).not.toContain("`PAUSED`");
   });
 });

@@ -1,3 +1,4 @@
+import { GENERATED_ROUTER_CUES } from "./generated-knowledge";
 import { newsArticlesTool } from "./tools/search/news-articles";
 import { newsStoriesTool } from "./tools/search/news-stories";
 import { storyHistoryTool } from "./tools/search/story-history";
@@ -85,6 +86,8 @@ export function buildInstructions(activeTools: ReadonlySet<string>): string {
     return `- ${names.map((n) => `\`${n}\``).join(separator)} — ${text}\n`;
   };
   const hasSignalTools = SIGNAL_TOOL_NAMES.some((n) => activeTools.has(n));
+
+  const routerCues = GENERATED_ROUTER_CUES;
 
   const spikeToolNames = [topPeopleTool, topCompaniesTool]
     .map((t) => t.name)
@@ -191,8 +194,8 @@ ${signalSection}
 2. A null or missing field may reflect this key's plan rather than absent data — check \`${ENTITLEMENTS_RESOURCE_URI}\` or call \`${apiAccessTool.name}\` before reporting absence.
 3. Prefer stats tools over counting search results by hand; \`numResults\` caps at 10,000.
 4. Never mutate a monitor, watchlist, or source group unless the user explicitly asks.
-5. For multi-endpoint synthesis — journalist pitching (based-in vs. covers, outlet tiering), creator/influencer discovery (TikTok/IG/YouTube/X/LinkedIn), news-to-social story bridging, social share/reach proxies, or unindexed-entity fallback — read \`${CHAINING_RESOURCE_URI}\` for analyst playbooks. Run independent read calls in parallel (e.g. peer comparisons, Pass 1 + Pass 2 journalist discovery, or news + social channels).
-6. Filter transparency: default hygiene filters (\`showReprints=false\`, \`excludeLabel\`, \`excludeSourceGroup\`, \`excludeCategory\`, dropping perennial names/NER collisions) apply to open-ended research only—never override explicit user filters or requests for raw/all/unfiltered results. Whenever you apply default exclusions or drop entities, include a brief **Scope** line stating what was filtered so the user can ask to widen it.
+5. ${routerCues.playbookCue}
+6. ${routerCues.filterTransparencyCue}
 ${spikeRule}
 ## Resources
 
