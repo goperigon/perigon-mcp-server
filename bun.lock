@@ -8,7 +8,6 @@
         "@ai-sdk/anthropic": "^2.0.30",
         "@ai-sdk/react": "^2.0.79",
         "@cloudflare/vite-plugin": "^1.9.0",
-        "@goperigon/agent-knowledge": "git+ssh://git@github.com/goperigon/perigon-agent-knowledge.git#v0.1.0",
         "@goperigon/perigon-ts": "^1.1.2",
         "@marsidev/react-turnstile": "^1.1.0",
         "@modelcontextprotocol/sdk": "1.26.0",
@@ -189,8 +188,6 @@
     "@floating-ui/react-dom": ["@floating-ui/react-dom@2.1.8", "", { "dependencies": { "@floating-ui/dom": "^1.7.6" }, "peerDependencies": { "react": ">=16.8.0", "react-dom": ">=16.8.0" } }, "sha512-cC52bHwM/n/CxS87FH0yWdngEZrjdtLW/qVruo68qg+prK7ZQ4YGdut2GyDVpoGeAYe/h899rVeOVm6Oi40k2A=="],
 
     "@floating-ui/utils": ["@floating-ui/utils@0.2.11", "", {}, "sha512-RiB/yIh78pcIxl6lLMG0CgBXAZ2Y0eVHqMPYugu+9U0AeT6YBeiJpf7lbdJNIugFP5SIjwNRgo4DhR1Qxi26Gg=="],
-
-    "@goperigon/agent-knowledge": ["@goperigon/agent-knowledge@git+ssh://git@github.com/goperigon/perigon-agent-knowledge.git#d92775c2b9c8b6279a2a76c7112fddc22dd5fed6", {}, "d92775c2b9c8b6279a2a76c7112fddc22dd5fed6"],
 
     "@goperigon/perigon-ts": ["@goperigon/perigon-ts@1.1.2", "", { "peerDependencies": { "undici": ">=5" } }, "sha512-E5f2XNIrVxwA3Bip/VUdxBO6cbPHP9avaXys3a5+4MMYsWfSEH0yKhl1KG2ixZ2SHeN/LMzmUvvsCvVmIMt3tQ=="],
 

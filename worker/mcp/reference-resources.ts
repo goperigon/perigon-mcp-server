@@ -12,10 +12,10 @@
  * `capabilities.ts` so it reflects the calling key's actual scopes.
  */
 import {
-  renderApiErrorDecisionTree,
-  renderMcpChainingReference,
-  renderSemantics,
-} from "@goperigon/agent-knowledge";
+  GENERATED_CHAINING_REFERENCE,
+  GENERATED_ERROR_DECISION_TREE,
+  GENERATED_FIELDS_REFERENCE,
+} from "./generated-knowledge";
 import type { CapabilityReport } from "./capabilities";
 
 export const FIELDS_RESOURCE_URI = "perigon://reference/fields";
@@ -23,9 +23,9 @@ export const CHAINING_RESOURCE_URI = "perigon://reference/chaining";
 export const ENTITLEMENTS_RESOURCE_URI = "perigon://reference/entitlements";
 export const CHARTS_RESOURCE_URI = "perigon://reference/charts";
 
-export const FIELDS_REFERENCE = renderSemantics("mcp");
+export const FIELDS_REFERENCE = GENERATED_FIELDS_REFERENCE;
 
-export const CHAINING_REFERENCE = renderMcpChainingReference();
+export const CHAINING_REFERENCE = GENERATED_CHAINING_REFERENCE;
 
 export const CHARTS_REFERENCE = `\
 # Signal Insights chart rules (CRITICAL)
@@ -50,7 +50,7 @@ To ensure charts render interactively:
 - **Always** render charts on a light background.
 `;
 
-const ERROR_DECISION_TREE = renderApiErrorDecisionTree("mcp");
+const ERROR_DECISION_TREE = GENERATED_ERROR_DECISION_TREE;
 
 /** Renders the per-session entitlements resource from an already-derived capability report. */
 export function renderEntitlementsReference(report: CapabilityReport): string {

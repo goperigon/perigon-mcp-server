@@ -48,7 +48,6 @@
     "@ai-sdk/anthropic": "^2.0.30",
     "@ai-sdk/react": "^2.0.79",
     "@cloudflare/vite-plugin": "^1.9.0",
-    "@goperigon/agent-knowledge": "git+ssh://git@github.com/goperigon/perigon-agent-knowledge.git#v0.1.0",
     "@goperigon/perigon-ts": "^1.1.2",
     "@marsidev/react-turnstile": "^1.1.0",
     "@modelcontextprotocol/sdk": "1.26.0",

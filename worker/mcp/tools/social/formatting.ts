@@ -83,7 +83,7 @@ export function formatKeywordPost(
     lines.push(`Matched in: ${post.matchedFields.join(", ")}`);
   }
   if (post.matchedSnippets && post.matchedSnippets.length > 0) {
-    lines.push(`Matched snippets: ${post.matchedSnippets.join(" | ")}`);
+    lines.push(`Matched snippets: ${truncateText(post.matchedSnippets.join(" | "))}`);
   }
   if (post.caption?.trim()) {
     lines.push(`Caption: ${truncateText(post.caption)}`);

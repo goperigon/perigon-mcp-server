@@ -2,11 +2,6 @@ import { describe, expect, it } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
-  extractReferencedTools,
-  getSurface,
-  renderMcpSkillDocument,
-} from "@goperigon/agent-knowledge";
-import {
   statsFilterArgs,
   statsFilters,
 } from "../../../worker/mcp/tools/schemas/stats";
@@ -100,32 +95,50 @@ describe("MCP cross-endpoint research playbooks", () => {
       ...Object.keys(TOOL_DEFINITIONS),
       ...Object.keys(SOCIAL_TOOL_DEFINITIONS),
     ]);
-    const allKnownTools = new Set([
-      ...registered,
-      ...getSurface("insights").validTools,
-      ...getSurface("mcp").validTools,
-    ]);
-    const referenced = extractReferencedTools(
-      `${FIELDS_REFERENCE}\n${CHAINING_REFERENCE}`,
-      allKnownTools,
-    );
-    const unregistered = referenced.filter((name) => !registered.has(name));
+    const insightsOnlyTools = [
+      "get_news_trend",
+      "get_user_context",
+      "get_linkedin_profile",
+      "get_linkedin_profile_posts",
+      "render_dashboard",
+      "search_docs",
+      "web_search",
+      "web_fetch",
+      "read_skill",
+    ];
+    const allKnownTools = new Set([...registered, ...insightsOnlyTools]);
+    const text = `${FIELDS_REFERENCE}\n${CHAINING_REFERENCE}`;
+    const referenced = new Set<string>();
+    for (const match of text.matchAll(/\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b/g)) {
+      if (allKnownTools.has(match[0])) {
+        referenced.add(match[0]);
+      }
+    }
+    const unregistered = [...referenced].filter((name) => !registered.has(name));
     expect(unregistered).toEqual([]);
   });
 
-  it("keeps all 6 distributed SKILL.md files in sync with @goperigon/agent-knowledge", () => {
+  it("keeps all 6 distributed SKILL.md files in sync across skills, marketplace, and raycast", () => {
     const root = join(import.meta.dir, "../../..");
-    const targets: Array<[string, "news-research" | "monitor-insights"]> = [
-      ["skills/news-research/SKILL.md", "news-research"],
-      ["marketplace/perigon/skills/perigon-news-research/SKILL.md", "news-research"],
-      ["raycast/skills/perigon-news-research/SKILL.md", "news-research"],
-      ["skills/monitor-insights/SKILL.md", "monitor-insights"],
-      ["marketplace/perigon/skills/perigon-monitor-insights/SKILL.md", "monitor-insights"],
-      ["raycast/skills/perigon-monitor-insights/SKILL.md", "monitor-insights"],
-    ];
-    for (const [relPath, kind] of targets) {
-      const actual = readFileSync(join(root, relPath), "utf8");
-      expect(actual).toBe(renderMcpSkillDocument(kind));
+    const newsCopies = [
+      "skills/news-research/SKILL.md",
+      "marketplace/perigon/skills/perigon-news-research/SKILL.md",
+      "raycast/skills/perigon-news-research/SKILL.md",
+    ].map((relPath) => readFileSync(join(root, relPath), "utf8"));
+    for (const copy of newsCopies.slice(1)) {
+      expect(copy).toBe(newsCopies[0]);
     }
+    expect(newsCopies[0]).toContain("signal_insights_create_workspace");
+
+    const monitorCopies = [
+      "skills/monitor-insights/SKILL.md",
+      "marketplace/perigon/skills/perigon-monitor-insights/SKILL.md",
+      "raycast/skills/perigon-monitor-insights/SKILL.md",
+    ].map((relPath) => readFileSync(join(root, relPath), "utf8"));
+    for (const copy of monitorCopies.slice(1)) {
+      expect(copy).toBe(monitorCopies[0]);
+    }
+    expect(monitorCopies[0]).toContain("`STOPPED`");
+    expect(monitorCopies[0]).not.toContain("`PAUSED`");
   });
 });

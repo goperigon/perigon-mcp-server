@@ -30,7 +30,7 @@ Monitors have a classificationType (distinct from the news `topic` taxonomy):
 ## Monitor configuration and lifecycle
 - **Configuration:** Each monitor has a `monitoringObjective`, news `query` filters, optional per-channel social queries (`xQuery`, `redditQuery`, `linkedInQuery`, `instagramQuery`, `tiktokQuery`, `podcastQuery`, `youtubeQuery`), optional `entityGroups` / watchlists, `dataSchema` (EVENT/MENTIONS), and `newsletterConfig` (TOPIC).
 - **Schedule timezone:** `schedulePolicy` `hour` and `minute` are **wall-clock times in `timezoneId`**, matching Delivery settings in the product UI — never treat `hour` as UTC.
-- **Lifecycle:** New monitors default to `DRAFT` unless activation is explicitly requested; valid transitions include `ACTIVE` and `PAUSED`. **`ARCHIVED` cannot be reversed** — always confirm before archiving.
+- **Lifecycle:** New monitors default to `DRAFT` unless activation is explicitly requested; valid transitions include `ACTIVE` and `STOPPED` (pauses processing). **`ARCHIVED` cannot be reversed** — always confirm before archiving.
 - **Standard event source fields:** Monitor events expose `data.sourceChannel` (`NEWS`, `X`, `REDDIT`, `LINKEDIN`, etc.), `data.url`, `data.authorsByline`, and `data.content`.
 - **Data integrity:** Never silently mix monitor event/briefing metrics with live news-index counts, social samples, or web search numbers in charts, tables, or headline metrics.
 

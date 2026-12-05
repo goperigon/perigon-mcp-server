@@ -1,4 +1,4 @@
-import { renderRouterCues } from "@goperigon/agent-knowledge";
+import { GENERATED_ROUTER_CUES } from "./generated-knowledge";
 import { newsArticlesTool } from "./tools/search/news-articles";
 import { newsStoriesTool } from "./tools/search/news-stories";
 import { storyHistoryTool } from "./tools/search/story-history";
@@ -87,10 +87,7 @@ export function buildInstructions(activeTools: ReadonlySet<string>): string {
   };
   const hasSignalTools = SIGNAL_TOOL_NAMES.some((n) => activeTools.has(n));
 
-  const routerCues = renderRouterCues("mcp", {
-    activeTools,
-    chainingResourceUri: CHAINING_RESOURCE_URI,
-  });
+  const routerCues = GENERATED_ROUTER_CUES;
 
   const spikeToolNames = [topPeopleTool, topCompaniesTool]
     .map((t) => t.name)

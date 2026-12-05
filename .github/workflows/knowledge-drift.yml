@@ -16,17 +16,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
-      - name: Configure SSH for @goperigon/agent-knowledge
-        env:
-          AGENT_KNOWLEDGE_DEPLOY_KEY: ${{ secrets.AGENT_KNOWLEDGE_DEPLOY_KEY }}
-        run: |
-          mkdir -p -m 700 ~/.ssh
-          printf '%s\n' "$AGENT_KNOWLEDGE_DEPLOY_KEY" > ~/.ssh/agent_knowledge_key
-          chmod 600 ~/.ssh/agent_knowledge_key
-          ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts
-          printf 'Host github.com\n  IdentityFile ~/.ssh/agent_knowledge_key\n  IdentitiesOnly yes\n' >> ~/.ssh/config
-      - run: bun install
-      - name: Verify distributed SKILL.md files match @goperigon/agent-knowledge
+      - run: bun install --frozen-lockfile
+      - name: Verify distributed SKILL.md files and generated knowledge are in sync
         run: bun run sync:skills:check
       - name: Run MCP unit tests (tool catalog, instructions, context budget, playbooks)
         run: bun test test/unit

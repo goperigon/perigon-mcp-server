@@ -157,7 +157,7 @@ Social tools return **posts/episodes**, not pre-aggregated creator leaderboards.
 ## Post-to-creator rollup
 
 - Never present 10 posts from 3 creators as 10 creators. Group by handle/profile and evaluate across **observed engagement**, **audience scale** (`followersCount` / `verified` when returned), and **topic consistency** (matching posts in window).
-- For larger samples or multi-channel leaderboards, use `signal_insights_execute_code` (Python/pandas) to deduplicate and rank cleanly.
+- For larger samples or multi-channel leaderboards, call `signal_insights_create_workspace` once to get a `workspaceId`, then use `signal_insights_execute_code` (Python/pandas) to deduplicate and rank cleanly.
 - Remember TikTok and Instagram indices lag real time by a few hours, and `returned` is always a sample, never total platform volume.
 
 # News-to-social bridging and social reach/share proxies
@@ -184,7 +184,7 @@ Connect earned news narratives to social pickup cleanly, check for true monitore
 
 Perigon has no global share-counter API or true platform impressions/reach. Never fabricate or extrapolate global totals from a sample:
 
-1. **Check for a saved social monitor first:** Call `signal_insights_search_signals` to see if the user already has an EVENT or MENTIONS monitor tracking the topic with social channels enabled; if so, `signal_insights_export_events` gives true monitored volume by `data.sourceChannel`.
+1. **Check for a saved social monitor first:** Call `signal_insights_search_signals` to see if the user already has an EVENT or MENTIONS monitor tracking the topic with social channels enabled; if so, call `signal_insights_create_workspace` once for a `workspaceId` and then `signal_insights_export_events` gives true monitored volume by `data.sourceChannel`.
 2. **Otherwise, measure observed visible traction across sampled posts:** Search by article URL/domain or story phrases across enabled social channels (scoping TikTok/Instagram with ISO `country` for regional reach), compute **observed visible engagement** (summed views, likes, shares/reposts, comments per platform — never merged across platforms) and **combined unique-author follower potential** where returned (noting follower sum is an upper bound, not deduplicated impressions).
 3. **Always label the measurement boundary:** Explicitly label the result as **sampled visible traction** (with exact window and platforms searched) — never total global shares or platform impressions.
 
