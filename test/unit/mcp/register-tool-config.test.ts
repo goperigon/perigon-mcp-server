@@ -120,19 +120,35 @@ describe("tools/list registration metadata", () => {
   });
 
   test("enforces strict schemas across all news, social, and signal tools to reject unknown parameters", () => {
+    const expectUnknownKeyRejection = (
+      toolName: string,
+      schema: ReturnType<typeof buildNewsToolRegisterConfig>["inputSchema"],
+    ) => {
+      const parsed = schema.safeParse({ __unexpectedParam__: "bad" });
+      expect(parsed.success, `${toolName} should reject unknown keys`).toBe(false);
+      if (parsed.success) return;
+      const hasUnrecognizedKey = parsed.error.issues.some(
+        (issue) =>
+          issue.code === "unrecognized_keys" &&
+          issue.keys.includes("__unexpectedParam__"),
+      );
+      expect(
+        hasUnrecognizedKey,
+        `${toolName} should report unrecognized_keys for __unexpectedParam__`,
+      ).toBe(true);
+    };
+
     for (const def of [
       ...Object.values(TOOL_DEFINITIONS),
       ...Object.values(SOCIAL_TOOL_DEFINITIONS),
     ]) {
       const config = buildNewsToolRegisterConfig(def, def.description);
-      const parsed = config.inputSchema.safeParse({ __unexpectedParam__: "bad" });
-      expect(parsed.success, `${def.name} should reject unknown keys`).toBe(false);
+      expectUnknownKeyRejection(def.name, config.inputSchema);
     }
 
     for (const def of Object.values(SIGNAL_TOOL_DEFINITIONS)) {
       const config = buildSignalToolRegisterConfig(def);
-      const parsed = config.inputSchema.safeParse({ __unexpectedParam__: "bad" });
-      expect(parsed.success, `${def.name} should reject unknown keys`).toBe(false);
+      expectUnknownKeyRejection(def.name, config.inputSchema);
     }
   });
 });
