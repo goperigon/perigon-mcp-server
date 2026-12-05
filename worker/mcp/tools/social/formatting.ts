@@ -9,11 +9,14 @@ const MAX_TEXT_CHARS = 1500;
 export const SOCIAL_QUOTA_NOTE =
   "Costs credits on credit plans (see get_api_access), else uses the social or request quota.";
 
-export function truncateText(text: string | null | undefined): string {
+export function truncateText(
+  text: string | null | undefined,
+  maxChars: number = MAX_TEXT_CHARS,
+): string {
   const trimmed = text?.trim();
   if (!trimmed) return "N/A";
-  return trimmed.length > MAX_TEXT_CHARS
-    ? `${trimmed.slice(0, MAX_TEXT_CHARS)}… [truncated]`
+  return trimmed.length > maxChars
+    ? `${trimmed.slice(0, maxChars)}… [truncated]`
     : trimmed;
 }
 
@@ -81,6 +84,11 @@ export function formatKeywordPost(
   }
   if (post.transcript?.trim()) {
     lines.push(`Transcript: ${truncateText(post.transcript)}`);
+  }
+  if (post.transcriptLanguages && post.transcriptLanguages.length > 0) {
+    lines.push(
+      `Transcript languages: ${post.transcriptLanguages.join(", ")}${post.mixedLanguage ? " (mixed-language)" : ""}`,
+    );
   }
   if (post.onScreenText && post.onScreenText.length > 0) {
     lines.push(`On-screen text: ${truncateText(post.onScreenText.join(" | "))}`);

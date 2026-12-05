@@ -312,6 +312,8 @@ describe("search_instagram_posts", () => {
             profileFollowersCount: 145000,
             caption: "Hands-on with AI glasses",
             transcript: "Battery life lasted eight hours.",
+            transcriptLanguages: ["ja", "en"],
+            mixedLanguage: true,
             onScreenText: ["Battery test: 8 hours"],
             hashtags: ["aiglasses"],
             viewsCount: 82400,
@@ -332,6 +334,7 @@ describe("search_instagram_posts", () => {
     const output = text(result);
     expect(output).toContain('<instagram_post id="ig_1"');
     expect(output).toContain("Transcript: Battery life lasted eight hours.");
+    expect(output).toContain("Transcript languages: ja, en (mixed-language)");
     expect(output).toContain("On-screen text: Battery test: 8 hours");
     expect(output).toContain("offset=20");
   });

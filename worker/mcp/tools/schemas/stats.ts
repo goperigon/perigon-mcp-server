@@ -14,19 +14,21 @@ export const statsFilterArgs = z.object({
   q: z
     .string()
     .optional()
-    .describe(
-      'Keyword query over title, description, and content. AND/OR/NOT, "exact phrases", wildcards * ?.'
-    ),
+    .describe('Boolean query over title/description/content (AND/OR/NOT, "phrases", * ?).'),
+  title: z
+    .string()
+    .optional()
+    .describe("Headline-only Boolean query; prefer over q for primary-subject coverage."),
   from: z
     .string()
     .transform(parseTime)
     .optional()
-    .describe("Published after this date (ISO 8601 or yyyy-mm-dd)."),
+    .describe("Published after (ISO 8601 or yyyy-mm-dd)."),
   to: z
     .string()
     .transform(parseTime)
     .optional()
-    .describe("Published before this date (ISO 8601 or yyyy-mm-dd)."),
+    .describe("Published before (ISO 8601 or yyyy-mm-dd)."),
   source: z
     .array(z.string())
     .optional()
@@ -34,7 +36,11 @@ export const statsFilterArgs = z.object({
   sourceGroup: z
     .array(z.string())
     .optional()
-    .describe("Curated publisher bundles: top10, top25, top50, top100, top25tech, top25crypto."),
+    .describe("Publisher bundle (e.g. top100, top25tech, aviationTradePublications)."),
+  sourceCountry: z
+    .array(z.string())
+    .optional()
+    .describe("Publisher country, 2-letter codes (e.g. us, fr, gb) for domestic press."),
   category: z
     .array(z.string())
     .optional()
@@ -51,6 +57,14 @@ export const statsFilterArgs = z.object({
     .array(z.string())
     .optional()
     .describe("Country where the event is located, 2-letter codes (e.g. us, gb)."),
+  state: z
+    .array(z.string())
+    .optional()
+    .describe("US state where the event is located, 2-letter codes (e.g. TX, CA)."),
+  city: z
+    .array(z.string())
+    .optional()
+    .describe("City where the event is located, proper-cased (e.g. Austin, London)."),
   personName: z
     .array(z.string())
     .optional()
@@ -97,6 +111,10 @@ export const statsFilterArgs = z.object({
     .array(z.string())
     .optional()
     .describe("Exclude publisher domains (wildcards supported)."),
+  excludeSourceGroup: z
+    .array(z.string())
+    .optional()
+    .describe("Exclude curated or custom source groups by name."),
   excludeCategory: z
     .array(z.string())
     .optional()
@@ -110,14 +128,18 @@ export type StatsFilterArgs = z.infer<typeof statsFilterArgs>;
 export function statsFilters(args: StatsFilterArgs): StatsArticleFilters {
   return {
     q: args.q,
+    title: args.title,
     from: args.from,
     to: args.to,
     source: args.source,
     sourceGroup: args.sourceGroup,
+    sourceCountry: args.sourceCountry,
     category: args.category,
     topic: args.topic,
     language: args.language,
     country: args.country,
+    state: args.state,
+    city: args.city,
     personName: args.personName,
     companyDomain: args.companyDomain,
     companySymbol: args.companySymbol,
@@ -130,6 +152,7 @@ export function statsFilters(args: StatsFilterArgs): StatsArticleFilters {
     excludeLabel: args.excludeLabel,
     showReprints: args.showReprints,
     excludeSource: args.excludeSource,
+    excludeSourceGroup: args.excludeSourceGroup,
     excludeCategory: args.excludeCategory,
     excludeTopic: args.excludeTopic,
   };

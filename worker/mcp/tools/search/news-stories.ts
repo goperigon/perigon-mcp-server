@@ -51,12 +51,24 @@ export const newsStoriesArgs = createBaseSearchArgs().extend({
     .array(z.string())
     .optional()
     .describe(
-      "Curated publisher bundles: top10, top25, top50, top100, top25tech, top25crypto.",
+      "Publisher bundle (e.g. top100, top25tech, aviationTradePublications).",
     ),
   personName: z
     .string()
     .optional()
     .describe("Mentioned person, exact name."),
+  personWikidataId: z
+    .array(z.string())
+    .optional()
+    .describe(
+      "Mentioned people, by Wikidata ID (from search_people; preferred over personName).",
+    ),
+  companyId: z
+    .array(z.string())
+    .optional()
+    .describe(
+      "Mentioned companies, by Perigon company ID (from search_companies; preferred over companyDomain).",
+    ),
   companyDomain: z
     .array(z.string())
     .optional()
@@ -117,6 +129,8 @@ export function searchNewsStories(
     sources,
     sourceGroup,
     personName,
+    personWikidataId,
+    companyId,
     companyDomain,
     companySymbol,
     categories,
@@ -152,6 +166,8 @@ export function searchNewsStories(
         source: sources,
         sourceGroup,
         personName,
+        personWikidataId,
+        companyId,
         companyDomain,
         companySymbol,
         showNumResults: false,

@@ -10,6 +10,8 @@ import {
 import { articleCountsTool } from "../../../worker/mcp/tools/search/stats-article-counts";
 import { searchSignalsTool } from "../../../worker/mcp/tools/signals/search-signals";
 import { TOOL_DEFINITIONS } from "../../../worker/mcp/tools/index";
+import { SOCIAL_TOOL_DEFINITIONS } from "../../../worker/mcp/tools/social/index";
+import { SIGNAL_TOOL_DEFINITIONS } from "../../../worker/mcp/tools/signals/index";
 
 const noopToolResult = {
   content: [{ type: "text" as const, text: "ok" }],
@@ -115,5 +117,38 @@ describe("tools/list registration metadata", () => {
     expect(tool.annotations?.title).toBe("Search monitors");
     expect(tool.annotations?.readOnlyHint).toBe(true);
     expect(tool.annotations?.destructiveHint).toBe(false);
+  });
+
+  test("enforces strict schemas across all news, social, and signal tools to reject unknown parameters", () => {
+    const expectUnknownKeyRejection = (
+      toolName: string,
+      schema: ReturnType<typeof buildNewsToolRegisterConfig>["inputSchema"],
+    ) => {
+      const parsed = schema.safeParse({ __unexpectedParam__: "bad" });
+      expect(parsed.success, `${toolName} should reject unknown keys`).toBe(false);
+      if (parsed.success) return;
+      const hasUnrecognizedKey = parsed.error.issues.some(
+        (issue) =>
+          issue.code === "unrecognized_keys" &&
+          issue.keys.includes("__unexpectedParam__"),
+      );
+      expect(
+        hasUnrecognizedKey,
+        `${toolName} should report unrecognized_keys for __unexpectedParam__`,
+      ).toBe(true);
+    };
+
+    for (const def of [
+      ...Object.values(TOOL_DEFINITIONS),
+      ...Object.values(SOCIAL_TOOL_DEFINITIONS),
+    ]) {
+      const config = buildNewsToolRegisterConfig(def, def.description);
+      expectUnknownKeyRejection(def.name, config.inputSchema);
+    }
+
+    for (const def of Object.values(SIGNAL_TOOL_DEFINITIONS)) {
+      const config = buildSignalToolRegisterConfig(def);
+      expectUnknownKeyRejection(def.name, config.inputSchema);
+    }
   });
 });

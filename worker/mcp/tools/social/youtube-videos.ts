@@ -33,7 +33,7 @@ export const youtubeVideosArgs = z.object({
     .enum(["VIDEOS", "SHORTS"])
     .optional()
     .describe(
-      "VIDEOS (default): exact publish dates and full descriptions. SHORTS: only id, title, URL, and view count.",
+      "VIDEOS (default): exact publish dates and short description excerpts. SHORTS: only id, title, URL, and view count.",
     ),
   region: z
     .string()
@@ -71,7 +71,7 @@ function formatYoutubeVideo(video: SocialYoutubeVideo): string {
     );
   }
   if (video.description?.trim()) {
-    lines.push(`Description: ${truncateText(video.description)}`);
+    lines.push(`Description: ${truncateText(video.description, 300)}`);
   }
   lines.push(
     `Engagement: ${formatMetrics([
@@ -115,7 +115,7 @@ export function searchYoutubeVideos(
 export const youtubeVideosTool = {
   name: "search_youtube_videos",
   title: "Search YouTube videos",
-  description: `Search YouTube videos or Shorts by keyword. Videos include exact publish dates and full descriptions; Shorts return only id, title, URL, and view count. Transcripts are not included. ${SOCIAL_QUOTA_NOTE}`,
+  description: `Search YouTube videos or Shorts by keyword. Videos include exact publish dates and short description excerpts; Shorts return only id, title, URL, and view count. Transcripts are not included. ${SOCIAL_QUOTA_NOTE}`,
   parameters: youtubeVideosArgs,
   annotations: {
     readOnlyHint: true,

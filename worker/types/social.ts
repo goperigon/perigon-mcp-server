@@ -214,6 +214,8 @@ export interface SocialKeywordPost {
   caption?: string | null;
   hashtags?: string[] | null;
   transcript?: string | null;
+  transcriptLanguages?: string[] | null;
+  mixedLanguage?: boolean | null;
   onScreenText?: string[] | null;
   audioTitle?: string | null;
   audioAuthor?: string | null;

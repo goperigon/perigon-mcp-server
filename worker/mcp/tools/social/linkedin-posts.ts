@@ -12,13 +12,27 @@ import {
   truncateText,
 } from "./formatting";
 
+const LINKEDIN_KEYWORD_MAX_OPERATORS = 5;
+const QUOTED_PHRASE = /"(?:[^"\\]|\\.)*"/g;
+const LINKEDIN_OPERATOR = /\b(?:AND|OR|NOT)\b/g;
+
+/** Counts uppercase AND, OR, and NOT tokens outside double quotes. */
+export function countLinkedInOperators(query: string): number {
+  const withoutQuotes = query.replace(QUOTED_PHRASE, " ");
+  return withoutQuotes.match(LINKEDIN_OPERATOR)?.length ?? 0;
+}
+
 export const linkedInPostsArgs = z.object({
   query: z
     .string()
     .trim()
     .min(1)
+    .refine(
+      (q) => countLinkedInOperators(q) <= LINKEDIN_KEYWORD_MAX_OPERATORS,
+      `LinkedIn query must have at most ${LINKEDIN_KEYWORD_MAX_OPERATORS} AND/OR/NOT operators; split broad multi-region queries into smaller calls.`,
+    )
     .describe(
-      'LinkedIn keyword search, not X operators. Uppercase AND, OR, NOT; quotes for exact phrases; parentheses group clauses; a space is not AND. Example: ("OpenAI" OR "ChatGPT") AND layoffs.',
+      'LinkedIn keyword search, not X operators. Uppercase AND, OR, NOT — at most 5 operators total (more triggers upstream 500s; split broad queries instead). Quotes for exact phrases; parentheses group clauses; a space is not AND. Example: ("OpenAI" OR "ChatGPT") AND layoffs.',
     ),
   sortBy: z
     .enum(["DATE_POSTED", "RELEVANCE"])

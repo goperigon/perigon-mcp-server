@@ -91,7 +91,7 @@ export function buildInstructions(activeTools: ReadonlySet<string>): string {
     .filter((n) => activeTools.has(n));
   const spikeRule =
     spikeToolNames.length > 0
-      ? `6. For "trending", "surging", or "spiking" questions use ${spikeToolNames.map((n) => `\`${n}\``).join(" / ")}, never \`${topEntitiesTool.name}\` (it has no baseline). Set currentFrom/To and baselineFrom/To from the user's period, leave \`from\`/\`to\` unset, and choose minBaseline/minCurrent by intent. By default, leave out perennially covered names (heads of state, mega-celebrities, dominant companies) whose coverage is steady rather than surging, unless the user names them or asks for well-known or major names — see \`${CHAINING_RESOURCE_URI}\`.\n`
+      ? `7. For "trending", "surging", or "spiking" questions use ${spikeToolNames.map((n) => `\`${n}\``).join(" / ")}, never \`${topEntitiesTool.name}\` (it has no baseline). Set currentFrom/To and baselineFrom/To from the user's period, leave \`from\`/\`to\` unset, and choose minBaseline/minCurrent by intent. By default, leave out perennially covered names (heads of state, mega-celebrities, dominant companies) whose coverage is steady rather than surging, unless the user names them or asks for well-known or major names — see \`${CHAINING_RESOURCE_URI}\`.\n`
       : "";
 
   const socialBullets = [
@@ -187,11 +187,12 @@ ${updateMonitorHint}\
 ${signalSection}
 ## Rules
 
-1. Resolve names to IDs before filtering wherever possible (\`search_companies\` → \`companyId\`, \`search_people\` → \`wikidataId\`) — IDs are unambiguous, names collide.
+1. Resolve names to IDs before filtering wherever possible (\`search_companies\` → \`companyId\`, \`search_people\` → \`wikidataId\`) — IDs are unambiguous, names collide. If an entity is not in Perigon's database, fall back cleanly to disambiguated Boolean \`q\` or \`title\` (see \`${CHAINING_RESOURCE_URI}\`) rather than stalling.
 2. A null or missing field may reflect this key's plan rather than absent data — check \`${ENTITLEMENTS_RESOURCE_URI}\` or call \`${apiAccessTool.name}\` before reporting absence.
 3. Prefer stats tools over counting search results by hand; \`numResults\` caps at 10,000.
 4. Never mutate a monitor, watchlist, or source group unless the user explicitly asks.
-5. When chaining endpoints (name → ID → filtered search → stats) or unsure which tool fits, read \`${CHAINING_RESOURCE_URI}\` — it has worked playbooks per entity type.
+5. For multi-endpoint synthesis — journalist pitching (based-in vs. covers, outlet tiering), creator/influencer discovery (TikTok/IG/YouTube/X/LinkedIn), news-to-social story bridging, social share/reach proxies, or unindexed-entity fallback — read \`${CHAINING_RESOURCE_URI}\` for analyst playbooks. Run independent read calls in parallel (e.g. peer comparisons, Pass 1 + Pass 2 journalist discovery, or news + social channels).
+6. Filter transparency: default hygiene filters (\`showReprints=false\`, \`excludeLabel\`, \`excludeSourceGroup\`, \`excludeCategory\`, dropping perennial names/NER collisions) apply to open-ended research only—never override explicit user filters or requests for raw/all/unfiltered results. Whenever you apply default exclusions or drop entities, include a brief **Scope** line stating what was filtered so the user can ask to widen it.
 ${spikeRule}
 ## Resources
 

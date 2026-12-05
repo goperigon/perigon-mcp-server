@@ -1,0 +1,85 @@
+import { describe, expect, it } from "bun:test";
+import {
+  statsFilterArgs,
+  statsFilters,
+} from "../../../worker/mcp/tools/schemas/stats";
+import { newsStoriesArgs } from "../../../worker/mcp/tools/search/news-stories";
+import {
+  countLinkedInOperators,
+  linkedInPostsArgs,
+} from "../../../worker/mcp/tools/social/linkedin-posts";
+import { CHAINING_REFERENCE } from "../../../worker/mcp/reference-resources";
+import { MCP_INSTRUCTIONS } from "../../../worker/mcp/instructions";
+
+describe("MCP stats geo and headline filters", () => {
+  it("parses and forwards title, state, city, and sourceCountry filters", () => {
+    const parsed = statsFilterArgs.parse({
+      q: '"Acme Robotics" AND automation',
+      title: "Acme Robotics",
+      country: ["us"],
+      sourceCountry: ["fr"],
+      excludeSourceGroup: ["syndicators"],
+      state: ["TX"],
+      city: ["Austin"],
+    });
+    const filters = statsFilters(parsed);
+    expect(filters.title).toBe("Acme Robotics");
+    expect(filters.sourceCountry).toEqual(["fr"]);
+    expect(filters.excludeSourceGroup).toEqual(["syndicators"]);
+    expect(filters.state).toEqual(["TX"]);
+    expect(filters.city).toEqual(["Austin"]);
+  });
+
+  it("exposes companyId and personWikidataId on search_news_stories", () => {
+    const parsed = newsStoriesArgs.parse({
+      query: "Austin",
+      companyId: ["84aa2bb8eee540d0a3d5e3bab09c7d36"],
+      personWikidataId: ["Q7407093"],
+    });
+    expect(parsed.companyId).toEqual(["84aa2bb8eee540d0a3d5e3bab09c7d36"]);
+    expect(parsed.personWikidataId).toEqual(["Q7407093"]);
+  });
+});
+
+describe("MCP LinkedIn operator cap guard", () => {
+  it("counts uppercase AND/OR/NOT outside quotes and rejects >5 operators", () => {
+    expect(countLinkedInOperators('("Rock AND Roll" or jazz)')).toBe(0);
+    expect(
+      countLinkedInOperators(
+        '("enterprise AI" OR "AI adoption") AND (Europe OR UK OR Germany)',
+      ),
+    ).toBe(4);
+    expect(() =>
+      linkedInPostsArgs.parse({
+        query: '("enterprise AI" OR "AI adoption") AND (Europe OR UK OR Germany)',
+      }),
+    ).not.toThrow();
+    expect(() =>
+      linkedInPostsArgs.parse({
+        query:
+          '("enterprise AI" OR "AI adoption") AND (Europe OR European OR EU OR UK OR Germany OR France)',
+      }),
+    ).toThrow(/at most 5 AND\/OR\/NOT operators/);
+  });
+});
+
+describe("MCP cross-endpoint research playbooks", () => {
+  it("includes unindexed fallback, journalist pitching, creator discovery, and news-to-social playbooks", () => {
+    expect(CHAINING_REFERENCE).toContain("unindexed-entity fallback");
+    expect(CHAINING_REFERENCE).toContain("Journalist pitching");
+    expect(CHAINING_REFERENCE).toContain("Creator, influencer, and podcast discovery");
+    expect(CHAINING_REFERENCE).toContain("News-to-social bridging");
+    expect(CHAINING_REFERENCE).toContain("sampled visible traction");
+    expect(CHAINING_REFERENCE).toContain("finance.yahoo.com");
+    expect(CHAINING_REFERENCE).toContain("sourceCountry");
+    expect(CHAINING_REFERENCE).toContain("CAPTION");
+    expect(CHAINING_REFERENCE).toContain("normalized podcast name");
+  });
+
+  it("surfaces trigger cues for multi-endpoint playbooks in MCP instructions", () => {
+    expect(MCP_INSTRUCTIONS).toContain("journalist pitching");
+    expect(MCP_INSTRUCTIONS).toContain("creator/influencer discovery");
+    expect(MCP_INSTRUCTIONS).toContain("news-to-social");
+    expect(MCP_INSTRUCTIONS).toContain("unindexed-entity fallback");
+  });
+});
