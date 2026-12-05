@@ -89,7 +89,7 @@ export const summarizeArgs = createBaseSearchArgs().omit({ size: true }).extend(
     .array(z.string())
     .optional()
     .describe(
-      "Curated publisher bundles: top10, top25, top50, top100, top25tech, top25crypto.",
+      "Publisher bundle (e.g. top100, top25tech, aviationTradePublications).",
     ),
   language: z
     .array(z.string())

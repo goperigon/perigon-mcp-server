@@ -102,7 +102,7 @@ export const journalistsArgs = z.object({
     .string()
     .optional()
     .describe("Profile updated before this date."),
-});
+}).strict();
 
 /**
  * Search for journalists and reporters

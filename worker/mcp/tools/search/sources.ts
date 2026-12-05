@@ -34,7 +34,7 @@ export const sourcesArgs = z.object({
     .string()
     .optional()
     .describe(
-      "Curated source bundle: top10, top25, top50, top100, top25tech, top25crypto.",
+      "Publisher bundle (e.g. top100, top25tech, aviationTradePublications).",
     ),
   paywall: z
     .boolean()

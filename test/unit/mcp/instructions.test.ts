@@ -52,8 +52,9 @@ describe("buildInstructions", () => {
       "- `get_top_people`, `get_top_companies` — trending, surging, or spiking entities",
     );
     expect(text).toContain(
-      '6. For "trending", "surging", or "spiking" questions use `get_top_people` / `get_top_companies`, never `get_top_entities`',
+      '7. For "trending", "surging", or "spiking" questions use `get_top_people` / `get_top_companies`, never `get_top_entities`',
     );
+    expect(text).toContain("Filter transparency:");
     expect(text).toContain("By default, leave out perennially covered names");
   });
 

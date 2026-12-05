@@ -71,7 +71,7 @@ function formatYoutubeVideo(video: SocialYoutubeVideo): string {
     );
   }
   if (video.description?.trim()) {
-    lines.push(`Description: ${truncateText(video.description)}`);
+    lines.push(`Description: ${truncateText(video.description, 300)}`);
   }
   lines.push(
     `Engagement: ${formatMetrics([

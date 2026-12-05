@@ -59,7 +59,7 @@ export const newsArticlesArgs = createBaseSearchArgs().extend({
     .array(z.string())
     .optional()
     .describe(
-      "Curated publisher bundles: top10, top25, top50, top100, top25tech, top25crypto, or an org source group.",
+      "Publisher bundle (e.g. top100, top25tech, aviationTradePublications, or org source group).",
     ),
   category: z
     .array(z.string())
@@ -544,10 +544,16 @@ export function searchNewsArticles(
             .join("; ") ?? "";
         const links = article.links?.join(", ") ?? "";
 
+        const bodyText = summarize
+          ? (size > 10
+              ? (article.shortSummary ?? article.summary)
+              : (article.summary ?? article.shortSummary))
+          : article.content;
+
         return `<article id="${article.articleId}" title="${article.title}">
 URL: ${article.url}
 Description: ${article.description ?? "N/A"}
-Content: ${summarize ? (article.summary ?? article.shortSummary) : article.content}
+Content: ${bodyText}
 Word Count: ${article.enContentWordCount ?? "N/A"}
 Pub Date: ${article.pubDate} (utc)
 Add Date: ${article.addDate} (utc)

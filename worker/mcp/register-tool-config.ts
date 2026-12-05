@@ -24,7 +24,7 @@ export function buildNewsToolRegisterConfig<T extends ToolInputSchema>(
   return {
     title: definition.title,
     description,
-    inputSchema: definition.parameters,
+    inputSchema: definition.parameters.strict(),
     annotations: {
       title: definition.title,
       ...definition.annotations,
@@ -38,7 +38,7 @@ export function buildSignalToolRegisterConfig<T extends ToolInputSchema>(
   return {
     title: def.annotations.title,
     description: def.description,
-    inputSchema: def.parameters,
+    inputSchema: def.parameters.strict(),
     annotations: def.annotations,
     _meta: def._meta,
   };

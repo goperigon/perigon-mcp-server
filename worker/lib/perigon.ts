@@ -135,14 +135,18 @@ export interface StoryHistoryParams {
 /** Shared article-filter params accepted by all /v1/stats/* endpoints */
 export interface StatsArticleFilters {
   q?: string;
+  title?: string;
   from?: Date;
   to?: Date;
   source?: string[];
   sourceGroup?: string[];
+  sourceCountry?: string[];
   category?: string[];
   topic?: string[];
   language?: string[];
   country?: string[];
+  state?: string[];
+  city?: string[];
   personName?: string[];
   companyDomain?: string[];
   companySymbol?: string[];
@@ -155,6 +159,7 @@ export interface StatsArticleFilters {
   excludeLabel?: string[];
   showReprints?: boolean;
   excludeSource?: string[];
+  excludeSourceGroup?: string[];
   excludeCategory?: string[];
   excludeTopic?: string[];
 }
@@ -775,17 +780,22 @@ export class Perigon extends V1Api {
   private buildStatsFilters(params: StatsArticleFilters): URLSearchParams {
     const sp = new URLSearchParams();
     if (params.q) sp.set("q", params.q);
+    if (params.title) sp.set("title", params.title);
     if (params.from) sp.set("from", params.from.toISOString());
     if (params.to) sp.set("to", params.to.toISOString());
     if (params.source) for (const s of params.source) sp.append("source", s);
     if (params.sourceGroup)
       for (const g of params.sourceGroup) sp.append("sourceGroup", g);
+    if (params.sourceCountry)
+      for (const c of params.sourceCountry) sp.append("sourceCountry", c);
     if (params.category)
       for (const c of params.category) sp.append("category", c);
     if (params.topic) for (const t of params.topic) sp.append("topic", t);
     if (params.language)
       for (const l of params.language) sp.append("language", l);
     if (params.country) for (const c of params.country) sp.append("country", c);
+    if (params.state) for (const s of params.state) sp.append("state", s);
+    if (params.city) for (const c of params.city) sp.append("city", c);
     if (params.personName)
       for (const p of params.personName) sp.append("personName", p);
     if (params.companyDomain)
@@ -808,6 +818,9 @@ export class Perigon extends V1Api {
       sp.set("showReprints", String(params.showReprints));
     if (params.excludeSource)
       for (const s of params.excludeSource) sp.append("excludeSource", s);
+    if (params.excludeSourceGroup)
+      for (const g of params.excludeSourceGroup)
+        sp.append("excludeSourceGroup", g);
     if (params.excludeCategory)
       for (const c of params.excludeCategory) sp.append("excludeCategory", c);
     if (params.excludeTopic)
