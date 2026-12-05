@@ -27,7 +27,9 @@
     "test:watch": "bun test --watch",
     "test:coverage": "bun test --coverage",
     "test:e2e": "bun test ./test/e2e/*.e2e.ts",
-    "test:smoke": "bun test test/smoke"
+    "test:smoke": "bun test test/smoke",
+    "sync:skills": "bun run scripts/sync-skills.ts",
+    "sync:skills:check": "bun run scripts/sync-skills.ts --check"
   },
   "devDependencies": {
     "@cloudflare/vitest-pool-workers": "^0.8.47",
@@ -46,6 +48,7 @@
     "@ai-sdk/anthropic": "^2.0.30",
     "@ai-sdk/react": "^2.0.79",
     "@cloudflare/vite-plugin": "^1.9.0",
+    "@goperigon/agent-knowledge": "git+ssh://git@github.com/goperigon/perigon-agent-knowledge.git#v0.1.0",
     "@goperigon/perigon-ts": "^1.1.2",
     "@marsidev/react-turnstile": "^1.1.0",
     "@modelcontextprotocol/sdk": "1.26.0",

@@ -26,7 +26,7 @@ export const xPostsArgs = z.object({
     .enum(["TOP", "LATEST", "MEDIA"])
     .default("LATEST")
     .describe(
-      "LATEST: newest first. TOP: X's Top tab, a higher-engagement set (use for top, viral, or trending posts). MEDIA: posts with images or video.",
+      "LATEST (default): newest first; strictly honors since:/until: date windows and from: account filters. TOP: X's Top tab, a higher-engagement set (may ignore until: and include recommended posts). MEDIA: posts with images or video.",
     ),
   cursor: z
     .string()

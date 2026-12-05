@@ -79,6 +79,12 @@ export function formatKeywordPost(
   if (creatorDetails.length > 0) {
     lines.push(`Creator: ${creatorDetails.join(" · ")}`);
   }
+  if (post.matchedFields && post.matchedFields.length > 0) {
+    lines.push(`Matched in: ${post.matchedFields.join(", ")}`);
+  }
+  if (post.matchedSnippets && post.matchedSnippets.length > 0) {
+    lines.push(`Matched snippets: ${post.matchedSnippets.join(" | ")}`);
+  }
   if (post.caption?.trim()) {
     lines.push(`Caption: ${truncateText(post.caption)}`);
   }

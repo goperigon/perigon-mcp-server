@@ -217,6 +217,8 @@ export interface SocialKeywordPost {
   transcriptLanguages?: string[] | null;
   mixedLanguage?: boolean | null;
   onScreenText?: string[] | null;
+  matchedFields?: string[] | null;
+  matchedSnippets?: string[] | null;
   audioTitle?: string | null;
   audioAuthor?: string | null;
   viewsCount?: number | null;
@@ -292,6 +294,8 @@ export type YoutubeDuration =
 export interface YoutubeVideoSearchParams {
   q: string;
   uploadDate?: YoutubeUploadDate;
+  from?: string;
+  to?: string;
   sort?: YoutubeSort;
   type?: YoutubeVideoType;
   region?: string;

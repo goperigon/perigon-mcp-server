@@ -24,7 +24,23 @@ export const youtubeVideosArgs = z.object({
   uploadDate: z
     .enum(["TODAY", "THIS_WEEK", "THIS_MONTH", "THIS_YEAR"])
     .optional()
-    .describe("Only videos uploaded within this window. Omit for any time."),
+    .describe("Only videos uploaded within this relative window. Omit for any time."),
+  from: z
+    .string()
+    .trim()
+    .min(1)
+    .optional()
+    .describe(
+      "Only return videos published at or after this ISO 8601 date or timestamp (e.g. 2026-11-14). Applies to VIDEOS; SHORTS lack exact publish dates.",
+    ),
+  to: z
+    .string()
+    .trim()
+    .min(1)
+    .optional()
+    .describe(
+      "Only return videos published at or before this ISO 8601 date or timestamp (e.g. 2026-11-17). Applies to VIDEOS; SHORTS lack exact publish dates.",
+    ),
   sort: z
     .enum(["RELEVANCE", "POPULAR"])
     .optional()

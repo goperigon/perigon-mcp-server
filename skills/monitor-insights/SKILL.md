@@ -3,6 +3,8 @@ name: perigon-monitor-insights
 description: List and inspect Perigon monitors, read events and briefings, and analyze monitor output with Signal Insights (export, Python, charts). Use when the user asks about their monitors, monitor events, newsletters, signal analysis, or charts from monitoring data.
 ---
 
+<!-- Generated from @goperigon/agent-knowledge. Do not edit by hand; run `bun run sync:skills`. -->
+
 Use this skill for **configured monitors** and **Signal Insights** analysis. News-wide search without a monitor belongs in the news-research skill.
 
 ## Session setup
@@ -11,14 +13,35 @@ Use this skill for **configured monitors** and **Signal Insights** analysis. New
 2. Call `signal_insights_create_workspace` **once** at the start of any conversation that will use export, code, shell, or file tools. Pass the returned workspace id to every subsequent Signal Insights tool.
 3. For chart formatting rules, read MCP resource `perigon://reference/charts` before calling `signal_insights_preview_chart`.
 
+## Monitor classifications
+
+Monitors have a classificationType (distinct from the news `topic` taxonomy):
+
+| Type | What it produces | Data tools |
+|------|------------------|------------|
+| EVENT | Structured realtime events with a user-defined schema (`dataSchema` with required `eventType`) | signal_insights_read_signal → signal_insights_export_events |
+| MENTIONS | Structured mention events (entity/keyword coverage) | same as EVENT |
+| TOPIC | Scheduled briefings / newsletters (prose, not event rows) | signal_insights_read_signal → signal_insights_list_newsletters → signal_insights_read_newsletter |
+
+- signal_insights_export_events require EVENT or MENTIONS. TOPIC UUIDs will error.
+- signal_insights_list_newsletters / signal_insights_read_newsletter require TOPIC. EVENT/MENTIONS UUIDs will error.
+- Sandbox tools (signal_insights_execute_code, signal_insights_write_file, signal_insights_shell) are unrestricted regardless of monitor type.
+
+## Monitor configuration and lifecycle
+- **Configuration:** Each monitor has a `monitoringObjective`, news `query` filters, optional per-channel social queries (`xQuery`, `redditQuery`, `linkedInQuery`, `instagramQuery`, `tiktokQuery`, `podcastQuery`, `youtubeQuery`), optional `entityGroups` / watchlists, `dataSchema` (EVENT/MENTIONS), and `newsletterConfig` (TOPIC).
+- **Schedule timezone:** `schedulePolicy` `hour` and `minute` are **wall-clock times in `timezoneId`**, matching Delivery settings in the product UI — never treat `hour` as UTC.
+- **Lifecycle:** New monitors default to `DRAFT` unless activation is explicitly requested; valid transitions include `ACTIVE` and `PAUSED`. **`ARCHIVED` cannot be reversed** — always confirm before archiving.
+- **Standard event source fields:** Monitor events expose `data.sourceChannel` (`NEWS`, `X`, `REDDIT`, `LINKEDIN`, etc.), `data.url`, `data.authorsByline`, and `data.content`.
+- **Data integrity:** Never silently mix monitor event/briefing metrics with live news-index counts, social samples, or web search numbers in charts, tables, or headline metrics.
+
 ## Monitors (read and lifecycle)
 
 1. `list_monitors` to discover monitors; filter by name, status, or type when the user specifies.
-2. Use the returned monitor UUID, not its display name, for follow-up calls. `get_monitor` for full configuration before explaining what a monitor tracks. Schedule `hour` / `minute` are wall-clock times in `timezoneId`, matching Delivery settings in the product — do not treat `hour` as UTC.
+2. Use the returned monitor UUID, not its display name, for follow-up calls. `get_monitor` for full configuration before explaining what a monitor tracks.
 3. By monitor type:
    - **EVENT / MENTIONS:** `get_monitor_events` for structured events, summaries, entities, and related articles.
    - **TOPIC:** `get_monitor_newsletters` for scheduled briefings; `get_monitor_summaries` for rolling AI summary history.
-4. **Mutations:** Only call `set_monitor_status`, `create_monitor`, or `update_monitor` when the user explicitly requests a status change or new/updated monitor. Default new monitors to **DRAFT** unless they ask to activate. **Archived** monitors cannot be restored via the public API—confirm before archiving. `create_monitor` is in the default session. `update_monitor` is not; reconnect with `?tools=all` or `?tools=monitoring` to edit an existing monitor. EVENT and MENTIONS schemas need `eventType`; the server adds a required string field when it is omitted.
+4. **Mutations:** Only call `set_monitor_status`, `create_monitor`, or `update_monitor` when the user explicitly requests a status change or new/updated monitor. `create_monitor` is in the default session. `update_monitor` is not; reconnect with `?tools=all` or `?tools=monitoring` to edit an existing monitor.
 
 ## Signal Insights analysis
 

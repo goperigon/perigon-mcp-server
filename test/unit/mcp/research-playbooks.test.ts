@@ -1,4 +1,11 @@
 import { describe, expect, it } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import {
+  extractReferencedTools,
+  getSurface,
+  renderMcpSkillDocument,
+} from "@goperigon/agent-knowledge";
 import {
   statsFilterArgs,
   statsFilters,
@@ -8,8 +15,13 @@ import {
   countLinkedInOperators,
   linkedInPostsArgs,
 } from "../../../worker/mcp/tools/social/linkedin-posts";
-import { CHAINING_REFERENCE } from "../../../worker/mcp/reference-resources";
+import {
+  CHAINING_REFERENCE,
+  FIELDS_REFERENCE,
+} from "../../../worker/mcp/reference-resources";
 import { MCP_INSTRUCTIONS } from "../../../worker/mcp/instructions";
+import { TOOL_DEFINITIONS } from "../../../worker/mcp/tools";
+import { SOCIAL_TOOL_DEFINITIONS } from "../../../worker/mcp/tools/social";
 
 describe("MCP stats geo and headline filters", () => {
   it("parses and forwards title, state, city, and sourceCountry filters", () => {
@@ -81,5 +93,39 @@ describe("MCP cross-endpoint research playbooks", () => {
     expect(MCP_INSTRUCTIONS).toContain("creator/influencer discovery");
     expect(MCP_INSTRUCTIONS).toContain("news-to-social");
     expect(MCP_INSTRUCTIONS).toContain("unindexed-entity fallback");
+  });
+
+  it("only references registered MCP tools inside rendered reference resources", () => {
+    const registered = new Set([
+      ...Object.keys(TOOL_DEFINITIONS),
+      ...Object.keys(SOCIAL_TOOL_DEFINITIONS),
+    ]);
+    const allKnownTools = new Set([
+      ...registered,
+      ...getSurface("insights").validTools,
+      ...getSurface("mcp").validTools,
+    ]);
+    const referenced = extractReferencedTools(
+      `${FIELDS_REFERENCE}\n${CHAINING_REFERENCE}`,
+      allKnownTools,
+    );
+    const unregistered = referenced.filter((name) => !registered.has(name));
+    expect(unregistered).toEqual([]);
+  });
+
+  it("keeps all 6 distributed SKILL.md files in sync with @goperigon/agent-knowledge", () => {
+    const root = join(import.meta.dir, "../../..");
+    const targets: Array<[string, "news-research" | "monitor-insights"]> = [
+      ["skills/news-research/SKILL.md", "news-research"],
+      ["marketplace/perigon/skills/perigon-news-research/SKILL.md", "news-research"],
+      ["raycast/skills/perigon-news-research/SKILL.md", "news-research"],
+      ["skills/monitor-insights/SKILL.md", "monitor-insights"],
+      ["marketplace/perigon/skills/perigon-monitor-insights/SKILL.md", "monitor-insights"],
+      ["raycast/skills/perigon-monitor-insights/SKILL.md", "monitor-insights"],
+    ];
+    for (const [relPath, kind] of targets) {
+      const actual = readFileSync(join(root, relPath), "utf8");
+      expect(actual).toBe(renderMcpSkillDocument(kind));
+    }
   });
 });
