@@ -16,6 +16,7 @@ import { pathToFileURL } from "node:url";
 
 const ROOT = join(import.meta.dir, "..");
 const checkOnly = process.argv.includes("--check");
+const requireSource = process.argv.includes("--require-source");
 const GENERATED_KNOWLEDGE_REL_PATH = "worker/mcp/generated-knowledge.ts";
 
 export const GENERATED_SKILL_TARGETS: ReadonlyArray<{
@@ -117,7 +118,7 @@ const knowledgeEntry = resolve(
 );
 
 if (!existsSync(knowledgeEntry)) {
-  if (checkOnly) {
+  if (checkOnly && !requireSource) {
     checkCopyParityOnly();
     process.exit(0);
   }

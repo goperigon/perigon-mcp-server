@@ -9,6 +9,17 @@ on:
       - "raycast/**"
       - "scripts/sync-skills.ts"
       - "package.json"
+  push:
+    branches:
+      - main
+    paths:
+      - "worker/mcp/**"
+      - "skills/**"
+      - "marketplace/**"
+      - "raycast/**"
+      - "scripts/sync-skills.ts"
+      - "package.json"
+  workflow_dispatch:
 
 jobs:
   check-drift:
@@ -21,3 +32,21 @@ jobs:
         run: bun run sync:skills:check
       - name: Run MCP unit tests (tool catalog, instructions, context budget, playbooks)
         run: bun test test/unit
+
+  check-source-drift:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout @goperigon/agent-knowledge (trusted)
+        uses: actions/checkout@v4
+        with:
+          repository: goperigon/perigon-agent-knowledge
+          path: .tmp/perigon-agent-knowledge
+          ssh-key: ${{ secrets.AGENT_KNOWLEDGE_DEPLOY_KEY }}
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+      - name: Verify generated knowledge and SKILL.md files match @goperigon/agent-knowledge
+        env:
+          AGENT_KNOWLEDGE_PATH: .tmp/perigon-agent-knowledge/src/index.ts
+        run: bun run scripts/sync-skills.ts --check --require-source
