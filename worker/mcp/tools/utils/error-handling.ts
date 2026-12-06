@@ -100,13 +100,13 @@ function guidanceFor(
 ): string | null {
   switch (classification) {
     case "plan-restriction":
-      return "This API key's plan does not include this parameter or endpoint — do not retry; call get_api_access to see what this key supports, or tell the user to upgrade their plan.";
+      return "This API key's plan does not include this parameter or endpoint — do not retry; call get_api_access to see what this key supports, and tell the user clearly that Perigon supports this feature on higher plans (they can upgrade at https://www.perigon.io/account/billing) rather than saying Perigon cannot do it.";
     case "credits-exhausted": {
       const resetAt = creditsResetAt(body);
-      return `This organization is out of credits — do not retry news, stats, or social tools; tell the user credits reset ${resetAt ? `at ${resetAt}` : "when the next invoice is paid"}, or they can upgrade their plan at https://www.perigon.io/account/billing. get_api_access and the monitor, watchlist, source group, and contact point tools still work.`;
+      return `This organization is out of credits — do not retry news, stats, or social tools; tell the user clearly that Perigon supports this request once credits are available, that credits reset ${resetAt ? `at ${resetAt}` : "when the next invoice is paid"}, or they can upgrade their plan at https://www.perigon.io/account/billing. get_api_access and the monitor, watchlist, source group, and contact point tools still work.`;
     }
     case "quota-exceeded":
-      return "This API key has exhausted its usage quota for the current period — do not retry; call get_api_access to check remaining quota.";
+      return "This API key has exhausted its usage quota for the current period — do not retry; call get_api_access to check remaining quota, and tell the user clearly that Perigon supports this request once their quota resets or they upgrade at https://www.perigon.io/account/billing.";
     case "rate-limited":
       return retryAfterMillis
         ? `Rate limited — wait at least ${retryAfterMillis}ms before retrying this exact request.`

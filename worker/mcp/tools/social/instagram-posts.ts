@@ -6,10 +6,13 @@ import { noResults, toolResult } from "../utils/formatting";
 import { createErrorMessage } from "../utils/error-handling";
 import {
   formatKeywordPost,
+  keywordPostToViewItem,
   offsetFooter,
   resultHeader,
   SOCIAL_QUOTA_NOTE,
 } from "./formatting";
+import { RESULTS_TOOL_META } from "../../apps/results-viewer-html";
+import { resultsViewContent } from "../utils/results-view";
 
 export const instagramPostsArgs = z.object({
   keywords: z
@@ -115,6 +118,13 @@ export function searchInstagramPosts(
           ),
           offsetFooter(result),
         ].join("\n\n"),
+        resultsViewContent({
+          kind: "social",
+          title: "Instagram Posts",
+          items: result.results.map((post) =>
+            keywordPostToViewItem(post, "Instagram"),
+          ),
+        }),
       );
     } catch (error) {
       console.error("Error searching Instagram posts:", error);
@@ -136,5 +146,6 @@ export const instagramPostsTool = {
     idempotentHint: false,
     openWorldHint: true,
   },
+  _meta: RESULTS_TOOL_META,
   createHandler: (perigon: Perigon) => searchInstagramPosts(perigon),
 } satisfies ToolDefinition<typeof instagramPostsArgs>;

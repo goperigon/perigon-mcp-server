@@ -17,6 +17,13 @@ import {
   describeDefaultCountry,
 } from "../utils/formatting";
 import { createErrorMessage } from "../utils/error-handling";
+import { RESULTS_TOOL_META } from "../../apps/results-viewer-html";
+import {
+  optionalMediaLine,
+  resultsViewContent,
+  sanitizeImageUrl,
+  type ResultsViewItem,
+} from "../utils/results-view";
 
 /**
  * Schema for news stories search arguments
@@ -204,6 +211,8 @@ export function searchNewsStories(
             .join("; ") || "N/A";
         const topCountries = story.topCountries?.join(", ") || "N/A";
 
+        const imageLine = optionalMediaLine("Image URL", story.imageUrl);
+
         return `<news_story id="${story.id}" title="${story.name}">
 Summary: ${story.summary}
 Short Summary: ${story.shortSummary ?? "N/A"}
@@ -219,10 +228,31 @@ Top Categories: ${topCategories}
 Top People: ${topPeople}
 Top Companies: ${topCompanies}
 Top Locations: ${topLocations}
-Top Countries: ${topCountries}
-Image URL: ${story.imageUrl ?? "N/A"}
+Top Countries: ${topCountries}${imageLine ? `\n${imageLine}` : ""}
 </news_story>`;
       });
+
+      const viewItems: ResultsViewItem[] = result.results.map((story) => ({
+        id: story.id ?? undefined,
+        title: story.name ?? "Untitled story",
+        description: story.shortSummary ?? story.summary ?? undefined,
+        imageUrl: sanitizeImageUrl(story.imageUrl),
+        imageShape: "landscape",
+        date: story.updatedAt ?? story.createdAt ?? undefined,
+        badge: story.topCategories?.[0]?.name ?? undefined,
+        metrics: [
+          ...(story.uniqueCount != null
+            ? [{ label: "unique articles", value: String(story.uniqueCount) }]
+            : []),
+          ...(story.uniqueSourcesCount != null
+            ? [{ label: "publishers", value: String(story.uniqueSourcesCount) }]
+            : []),
+        ],
+        tags: story.topTopics
+          ?.map((t) => t.name)
+          .filter((name): name is string => Boolean(name))
+          .slice(0, 4),
+      }));
 
       let output = createPaginationHeader(
         result.numResults,
@@ -235,7 +265,17 @@ Image URL: ${story.imageUrl ?? "N/A"}
       output += stories.join("\n\n");
       output += "\n</stories>";
 
-      return toolResult(withDefaultCountryNote(output, defaultCountryApplied));
+      return toolResult(
+        withDefaultCountryNote(output, defaultCountryApplied),
+        resultsViewContent({
+          kind: "stories",
+          title: "News Stories",
+          total: result.numResults,
+          page,
+          size,
+          items: viewItems,
+        }),
+      );
     } catch (error) {
       console.error("Error searching news stories:", error);
       return toolResult(
@@ -263,5 +303,6 @@ export const newsStoriesTool = {
     openWorldHint: true,
     destructiveHint: false,
   },
+  _meta: RESULTS_TOOL_META,
   createHandler: (perigon: Perigon) => searchNewsStories(perigon),
 } satisfies ToolDefinition<typeof newsStoriesArgs>;

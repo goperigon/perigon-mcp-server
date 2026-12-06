@@ -10,13 +10,45 @@ import {
 import { resolveActiveTools } from "./tools/selection";
 import { SOCIAL_TOOL_DEFINITIONS, type SocialToolName } from "./tools/social";
 import type { ToolDefinition } from "./tools/types";
+import type { ResultsViewPayload } from "./tools/utils/results-view";
 
-// Convert MCP CallToolResult to AI SDK tool result (string)
+export type AISDKToolOutput =
+  | string
+  | {
+      text: string;
+      view: ResultsViewPayload;
+    };
+
+// Convert MCP CallToolResult to plain text for model consumption.
 export function convertMCPResult(mcpResult: CallToolResult): string {
   if (mcpResult.content?.[0]?.type === "text") {
     return mcpResult.content[0].text;
   }
   return "No results";
+}
+
+function extractResultsView(
+  mcpResult: CallToolResult,
+): ResultsViewPayload | null {
+  const view = mcpResult.structuredContent?.view as
+    | ResultsViewPayload
+    | undefined;
+  if (!view || !Array.isArray(view.items) || view.items.length === 0) {
+    return null;
+  }
+  return view;
+}
+
+/**
+ * Preserves `structuredContent.view` for rich UI rendering in `/mcp` chat
+ * while `toModelOutput` keeps the LLM input strictly to compact plain text.
+ */
+export function convertMCPToolOutput(
+  mcpResult: CallToolResult,
+): AISDKToolOutput {
+  const text = convertMCPResult(mcpResult);
+  const view = extractResultsView(mcpResult);
+  return view ? { text, view } : text;
 }
 
 /**
@@ -58,7 +90,7 @@ export function createAISDKTools(
       inputSchema: definition.parameters,
       execute: async (
         params: z.infer<typeof definition.parameters>
-      ): Promise<string> => {
+      ): Promise<AISDKToolOutput> => {
         const perigon = new Perigon(apiKey, undefined, () =>
           buildMcpTelemetryHeaders({
             toolName,
@@ -67,8 +99,12 @@ export function createAISDKTools(
         );
         const mcpTool = definition.createHandler(perigon);
         const result: CallToolResult = await mcpTool(params);
-        return convertMCPResult(result);
+        return convertMCPToolOutput(result);
       },
+      toModelOutput: (output: AISDKToolOutput) => ({
+        type: "text" as const,
+        value: typeof output === "string" ? output : output.text,
+      }),
     });
   }
 

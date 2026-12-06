@@ -11,6 +11,13 @@ import {
   SOCIAL_QUOTA_NOTE,
   truncateText,
 } from "./formatting";
+import { RESULTS_TOOL_META } from "../../apps/results-viewer-html";
+import {
+  optionalMediaLine,
+  resultsViewContent,
+  sanitizeImageUrl,
+  type ResultsViewItem,
+} from "../utils/results-view";
 
 export const podcastEpisodesArgs = z.object({
   query: z
@@ -110,11 +117,35 @@ function formatPodcastEpisode(ep: SocialPodcastEpisode): string {
       .map((h) => `[${h.field}] ${truncateText(h.text)}`);
     lines.push(`Highlights:\n${snippets.join("\n")}`);
   }
+  const imageLine = optionalMediaLine("Image URL", ep.imageUrl);
+  if (imageLine) {
+    lines.push(imageLine);
+  }
   if (links.length > 0) {
     lines.push(`Links: ${links.join(", ")}`);
   }
   lines.push(`</podcast_episode>`);
   return lines.join("\n");
+}
+
+function podcastEpisodeToViewItem(ep: SocialPodcastEpisode): ResultsViewItem {
+  const durationMin =
+    ep.durationSec != null ? `${Math.max(1, Math.round(ep.durationSec / 60))}m` : null;
+  return {
+    id: ep.id,
+    title: ep.title ?? "Untitled episode",
+    subtitle:
+      [ep.podcast?.name, ep.hosts?.length ? ep.hosts.join(", ") : null]
+        .filter(Boolean)
+        .join(" · ") || undefined,
+    description: ep.summary?.trim() || ep.highlights?.[0]?.text || undefined,
+    url: ep.url ?? ep.spotifyUrl ?? ep.appleUrl ?? ep.youtubeUrl ?? undefined,
+    imageUrl: sanitizeImageUrl(ep.imageUrl),
+    imageShape: "logo",
+    date: ep.postedAt ?? undefined,
+    badge: "Podcast",
+    metrics: durationMin ? [{ label: "duration", value: durationMin }] : undefined,
+  };
 }
 
 export function searchPodcastEpisodes(
@@ -138,6 +169,11 @@ export function searchPodcastEpisodes(
           ...result.results.map(formatPodcastEpisode),
           pageFooter(result),
         ].join("\n\n"),
+        resultsViewContent({
+          kind: "social",
+          title: "Podcast Episodes",
+          items: result.results.map(podcastEpisodeToViewItem),
+        }),
       );
     } catch (error) {
       console.error("Error searching podcast episodes:", error);
@@ -159,5 +195,6 @@ export const podcastEpisodesTool = {
     idempotentHint: false,
     openWorldHint: true,
   },
+  _meta: RESULTS_TOOL_META,
   createHandler: (perigon: Perigon) => searchPodcastEpisodes(perigon),
 } satisfies ToolDefinition<typeof podcastEpisodesArgs>;

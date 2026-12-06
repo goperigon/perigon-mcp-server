@@ -69,16 +69,52 @@ import {
   ENTITLEMENTS_RESOURCE_URI,
   CHARTS_RESOURCE_URI,
 } from "./reference-resources";
+import { Scopes, SocialSource } from "../types/types";
 
 export { WORKSPACE_DIR, DATA_DIR, OUTPUT_DIR };
 
 type Tool = { name: string };
 
+export interface SessionAccessContext {
+  /** Social sources enabled on the org's plan (from introspection). */
+  allowedSocialSources?: readonly SocialSource[];
+  /** API key scopes granted by the org's plan (from introspection). */
+  scopes?: readonly Scopes[];
+  /** True when the client narrowed tools with `?tools=` or a named profile. */
+  filteredByToolSelection?: boolean;
+}
+
+const ALL_SOCIAL_SOURCES: readonly { source: SocialSource; label: string }[] = [
+  { source: SocialSource.X, label: "X" },
+  { source: SocialSource.REDDIT, label: "Reddit" },
+  { source: SocialSource.LINKEDIN, label: "LinkedIn" },
+  { source: SocialSource.INSTAGRAM, label: "Instagram" },
+  { source: SocialSource.TIKTOK, label: "TikTok" },
+  { source: SocialSource.PODCAST, label: "Podcasts" },
+  { source: SocialSource.YOUTUBE, label: "YouTube" },
+];
+
+const SCOPED_CAPABILITY_LABELS: readonly { scope: Scopes; label: string }[] = [
+  { scope: Scopes.CLUSTERS, label: "clustered news stories" },
+  { scope: Scopes.SEARCH_SUMMARY, label: "AI news summaries" },
+  { scope: Scopes.JOURNALISTS, label: "journalist search" },
+  { scope: Scopes.SOURCES, label: "publisher search" },
+  { scope: Scopes.PEOPLE, label: "people search" },
+  { scope: Scopes.COMPANIES, label: "company search" },
+  { scope: Scopes.TOPICS, label: "topic taxonomy" },
+  { scope: Scopes.LOCATIONS, label: "location news" },
+  { scope: Scopes.WIKIPEDIA, label: "Wikipedia search" },
+  { scope: Scopes.VECTOR_SEARCH_NEWS, label: "semantic/vector news search" },
+];
+
 /**
  * Server instructions listing only the tools registered for the session, so
  * the model is never pointed at a tool its key cannot use.
  */
-export function buildInstructions(activeTools: ReadonlySet<string>): string {
+export function buildInstructions(
+  activeTools: ReadonlySet<string>,
+  accessContext?: SessionAccessContext,
+): string {
   /** One bullet naming the active tools among `tools`, or nothing if none are active. */
   const bullet = (tools: Tool[], text: string, separator = " / "): string => {
     const names = tools.map((t) => t.name).filter((n) => activeTools.has(n));
@@ -124,6 +160,39 @@ Follow returned pagination tokens with unchanged filters (cursor for X/Reddit/Li
     activeTools.has(createMonitorTool.name) &&
     !activeTools.has(updateMonitorTool.name)
       ? `- \`${updateMonitorTool.name}\` is not registered in this session. To edit an existing monitor's configuration, the client must reconnect with \`?tools=all\`.\n`
+      : "";
+
+  const unavailableLines: string[] = [];
+  if (accessContext?.allowedSocialSources) {
+    const allowed = new Set(accessContext.allowedSocialSources);
+    const missingSocial = ALL_SOCIAL_SOURCES.filter(
+      ({ source }) => !allowed.has(source),
+    ).map(({ label }) => label);
+    if (missingSocial.length > 0) {
+      unavailableLines.push(
+        `- Social channels not enabled on this API key's plan: ${missingSocial.join(", ")}. Perigon supports these channels on plans with social access (all 7 are included on credit plans); tell the user their current plan does not include them and link https://www.perigon.io/account/billing rather than saying Perigon cannot search them.`,
+      );
+    }
+  }
+  if (accessContext?.scopes) {
+    const granted = new Set(accessContext.scopes);
+    const missingScopes = SCOPED_CAPABILITY_LABELS.filter(
+      ({ scope }) => !granted.has(scope),
+    ).map(({ label }) => label);
+    if (missingScopes.length > 0) {
+      unavailableLines.push(
+        `- News/research capabilities not included on this API key's plan: ${missingScopes.join(", ")}. Tell the user Perigon supports them on higher plans (https://www.perigon.io/account/billing) rather than saying Perigon cannot do it.`,
+      );
+    }
+  }
+  if (accessContext?.filteredByToolSelection) {
+    unavailableLines.push(
+      `- This session was narrowed by a \`?tools=\` filter or profile. If the user asks for a Perigon capability that is not registered here, check \`${apiAccessTool.name}\` to see if their plan includes it and suggest reconnecting with \`?tools=all\`.`,
+    );
+  }
+  const unavailableSection =
+    unavailableLines.length > 0
+      ? `\n## Unavailable in this session\n\n${unavailableLines.join("\n")}\n`
       : "";
 
   const signalSection = hasSignalTools
@@ -187,16 +256,17 @@ ${bullet([getMonitorNewslettersTool], "scheduled TOPIC briefings with markdown c
 ${bullet([getMonitorSummariesTool], "rolling AI-generated summary history.")}\
 ${bullet([createMonitorTool, updateMonitorTool, setMonitorStatusTool], "create, edit, and change status. Create as DRAFT unless asked to activate; ARCHIVED cannot be reversed.")}\
 ${updateMonitorHint}\
-${signalSection}
+${signalSection}${unavailableSection}
 ## Rules
 
 1. Resolve names to IDs before filtering wherever possible (\`search_companies\` → \`companyId\`, \`search_people\` → \`wikidataId\`) — IDs are unambiguous, names collide. If an entity is not in Perigon's database, fall back cleanly to disambiguated Boolean \`q\` or \`title\` (see \`${CHAINING_RESOURCE_URI}\`) rather than stalling.
-2. A null or missing field may reflect this key's plan rather than absent data — check \`${ENTITLEMENTS_RESOURCE_URI}\` or call \`${apiAccessTool.name}\` before reporting absence.
+2. A null field or missing tool/channel may reflect plan limits, exhausted credits/quota, or \`?tools=\` filtering — check \`${ENTITLEMENTS_RESOURCE_URI}\` or \`${apiAccessTool.name}\` first. Never claim Perigon lacks a capability it supports: explain the plan/credit limit, offer available alternatives, and link https://www.perigon.io/account/billing.
 3. Prefer stats tools over counting search results by hand; \`numResults\` caps at 10,000.
 4. Never mutate a monitor, watchlist, or source group unless the user explicitly asks.
 5. ${routerCues.playbookCue}
 6. ${routerCues.filterTransparencyCue}
-${spikeRule}
+${spikeRule}\
+- Media URLs (photos, logos, thumbnails, avatars) are in \`structuredContent.view\`; never invent or dump raw image URLs unless asked.
 ## Resources
 
 - \`${FIELDS_RESOURCE_URI}\` — response fields: taxonomy distinctions, counting/scoring caveats, unexposed API parameters.

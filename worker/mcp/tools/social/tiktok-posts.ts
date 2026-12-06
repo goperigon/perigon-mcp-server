@@ -6,10 +6,13 @@ import { noResults, toolResult } from "../utils/formatting";
 import { createErrorMessage } from "../utils/error-handling";
 import {
   formatKeywordPost,
+  keywordPostToViewItem,
   offsetFooter,
   resultHeader,
   SOCIAL_QUOTA_NOTE,
 } from "./formatting";
+import { RESULTS_TOOL_META } from "../../apps/results-viewer-html";
+import { resultsViewContent } from "../utils/results-view";
 
 export const tikTokPostsArgs = z.object({
   keywords: z
@@ -115,6 +118,13 @@ export function searchTikTokPosts(
           ),
           offsetFooter(result),
         ].join("\n\n"),
+        resultsViewContent({
+          kind: "social",
+          title: "TikTok Posts",
+          items: result.results.map((post) =>
+            keywordPostToViewItem(post, "TikTok"),
+          ),
+        }),
       );
     } catch (error) {
       console.error("Error searching TikTok posts:", error);
@@ -136,5 +146,6 @@ export const tikTokPostsTool = {
     idempotentHint: false,
     openWorldHint: true,
   },
+  _meta: RESULTS_TOOL_META,
   createHandler: (perigon: Perigon) => searchTikTokPosts(perigon),
 } satisfies ToolDefinition<typeof tikTokPostsArgs>;

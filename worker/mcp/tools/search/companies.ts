@@ -10,6 +10,14 @@ import {
   createPaginationHeader,
 } from "../utils/formatting";
 import { createErrorMessage } from "../utils/error-handling";
+import { RESULTS_TOOL_META } from "../../apps/results-viewer-html";
+import {
+  formatCompactNumber,
+  optionalMediaLine,
+  resultsViewContent,
+  sanitizeImageUrl,
+  type ResultsViewItem,
+} from "../utils/results-view";
 
 /**
  * Schema for companies search arguments
@@ -135,6 +143,9 @@ export function searchCompanies(
         const tickers =
           company.symbols?.map((s) => s.symbol).filter(Boolean).join(", ") ||
           "N/A";
+        const logoUrl =
+          sanitizeImageUrl(company.logo) ?? sanitizeImageUrl(company.favicon);
+        const logoLine = optionalMediaLine("Logo URL", logoUrl);
         return `<company id="${company.id ?? ""}" name="${company.name}">
 Alt Names: ${company.altNames?.join(", ") || "N/A"}
 Domains: ${company.domains?.join(", ") || "N/A"}
@@ -145,8 +156,39 @@ Full Time Employees: ${company.fullTimeEmployees ?? "N/A"}
 Industry: ${company.industry ?? "N/A"}
 Sector: ${company.sector ?? "N/A"}
 Country: ${company.country ?? "N/A"}
-Headquarters: ${[company.city, company.state].filter(Boolean).join(", ") || "N/A"}
+Headquarters: ${[company.city, company.state].filter(Boolean).join(", ") || "N/A"}${logoLine ? `\n${logoLine}` : ""}
 </company>`;
+      });
+
+      const viewItems: ResultsViewItem[] = result.results.map((company) => {
+        const logoUrl =
+          sanitizeImageUrl(company.logo) ?? sanitizeImageUrl(company.favicon);
+        const firstDomain = company.domains?.[0];
+        const firstTicker = company.symbols?.[0]?.symbol;
+        const hq = [company.city, company.state, company.country]
+          .filter(Boolean)
+          .join(", ");
+        return {
+          id: company.id ?? undefined,
+          title: company.name ?? "Unknown company",
+          subtitle:
+            [company.industry ?? company.sector, hq].filter(Boolean).join(" · ") ||
+            undefined,
+          description: company.description ?? undefined,
+          url: firstDomain ? `https://${firstDomain}` : undefined,
+          imageUrl: logoUrl,
+          imageShape: "logo",
+          badge: firstTicker ?? undefined,
+          metrics:
+            company.fullTimeEmployees != null
+              ? [
+                  {
+                    label: "employees",
+                    value: formatCompactNumber(company.fullTimeEmployees),
+                  },
+                ]
+              : undefined,
+        };
       });
 
       let output = createPaginationHeader(
@@ -159,7 +201,17 @@ Headquarters: ${[company.city, company.state].filter(Boolean).join(", ") || "N/A
       output += companies.join("\n\n");
       output += "\n</companies>";
 
-      return toolResult(output);
+      return toolResult(
+        output,
+        resultsViewContent({
+          kind: "companies",
+          title: "Companies",
+          total: result.numResults,
+          page,
+          size,
+          items: viewItems,
+        }),
+      );
     } catch (error) {
       console.error("Error searching companies:", error);
       return toolResult(
@@ -183,5 +235,6 @@ export const companiesTool = {
     openWorldHint: true,
     destructiveHint: false,
   },
+  _meta: RESULTS_TOOL_META,
   createHandler: (perigon: Perigon) => searchCompanies(perigon),
 } satisfies ToolDefinition<typeof companiesArgs>;

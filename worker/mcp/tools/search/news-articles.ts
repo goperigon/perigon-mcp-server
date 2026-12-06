@@ -16,6 +16,13 @@ import {
 } from "../utils/formatting";
 import { createErrorMessage } from "../utils/error-handling";
 import { applyLocationFilter, createLocationSchema } from "../utils/location";
+import { RESULTS_TOOL_META } from "../../apps/results-viewer-html";
+import {
+  optionalMediaLine,
+  resultsViewContent,
+  sanitizeImageUrl,
+  type ResultsViewItem,
+} from "../utils/results-view";
 
 /**
  * Schema for news articles search arguments
@@ -550,6 +557,8 @@ export function searchNewsArticles(
               : (article.summary ?? article.shortSummary))
           : article.content;
 
+        const imageLine = optionalMediaLine("Image URL", article.imageUrl);
+
         return `<article id="${article.articleId}" title="${article.title}">
 URL: ${article.url}
 Description: ${article.description ?? "N/A"}
@@ -562,8 +571,7 @@ Source: ${article.source?.domain}
 Author: ${article.authorsByline}
 Language: ${article.language}
 Country: ${article.country}
-Medium: ${article.medium}
-Image URL: ${article.imageUrl ?? "N/A"}
+Medium: ${article.medium}${imageLine ? `\n${imageLine}` : ""}
 Relevance Score: ${article.score ?? "N/A"}
 Reprint: ${article.reprint ?? false}
 Reprint Group Id: ${article.reprintGroupId ?? "N/A"}
@@ -586,6 +594,28 @@ Journalist Ids (matchedAuthors): ${journalistIds}
 </article>`;
       });
 
+      const viewItems: ResultsViewItem[] = result.articles.map((article) => ({
+        id: article.articleId ?? undefined,
+        title: article.title ?? "Untitled article",
+        subtitle: [article.source?.domain, article.authorsByline]
+          .filter(Boolean)
+          .join(" · ") || undefined,
+        description:
+          article.shortSummary ??
+          article.summary ??
+          article.description ??
+          undefined,
+        url: article.url ?? undefined,
+        imageUrl: sanitizeImageUrl(article.imageUrl),
+        imageShape: "landscape",
+        date: article.pubDate ?? undefined,
+        badge: article.categories?.[0]?.name ?? undefined,
+        tags: article.topics
+          ?.map((t) => t.name)
+          .filter((name): name is string => Boolean(name))
+          .slice(0, 4),
+      }));
+
       let output = createPaginationHeader(
         result.numResults,
         page,
@@ -596,7 +626,17 @@ Journalist Ids (matchedAuthors): ${journalistIds}
       output += articles.join("\n\n");
       output += "\n</articles>";
 
-      return toolResult(withDefaultCountryNote(output, defaultCountryApplied));
+      return toolResult(
+        withDefaultCountryNote(output, defaultCountryApplied),
+        resultsViewContent({
+          kind: "articles",
+          title: "News Articles",
+          total: result.numResults,
+          page,
+          size,
+          items: viewItems,
+        }),
+      );
     } catch (error) {
       console.error("Error searching news articles:", error);
       return toolResult(
@@ -631,5 +671,6 @@ export const newsArticlesTool = {
     openWorldHint: true,
     destructiveHint: false,
   },
+  _meta: RESULTS_TOOL_META,
   createHandler: (perigon: Perigon) => searchNewsArticles(perigon),
 } satisfies ToolDefinition<typeof newsArticlesArgs>;

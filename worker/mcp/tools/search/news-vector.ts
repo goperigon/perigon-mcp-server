@@ -9,6 +9,13 @@ import {
   createCurrentPageHeader,
 } from "../utils/formatting";
 import { createErrorMessage } from "../utils/error-handling";
+import { RESULTS_TOOL_META } from "../../apps/results-viewer-html";
+import {
+  optionalMediaLine,
+  resultsViewContent,
+  sanitizeImageUrl,
+  type ResultsViewItem,
+} from "../utils/results-view";
 
 function parseTime(str: string) {
   if (str === "") return undefined;
@@ -159,6 +166,8 @@ export function searchVectorNews(
         const labels =
           (article as any).labels?.map((l: any) => l.name).join(", ") ?? "";
 
+        const imageLine = optionalMediaLine("Image URL", article.imageUrl);
+
         return `<article id="${article.articleId}" title="${article.title}" score="${scored.score ?? "N/A"}">
 URL: ${article.url}
 Content: ${article.summary || article.content}
@@ -169,7 +178,7 @@ Source: ${article.source?.domain}
 Author: ${(article as any).authorsByline}
 Language: ${(article as any).language}
 Country: ${(article as any).country}
-Medium: ${(article as any).medium}
+Medium: ${(article as any).medium}${imageLine ? `\n${imageLine}` : ""}
 Sentiment: ${JSON.stringify((article as any).sentiment)}
 Categories: ${categories}
 Topics: ${topics}
@@ -179,6 +188,28 @@ Journalist Ids: ${journalistIds}
 Similarity Score: ${scored.score ?? "N/A"}
 </article>`;
       });
+
+      const viewItems: ResultsViewItem[] = result.results
+        .filter((scored) => Boolean(scored.data))
+        .map((scored) => {
+          const article = scored.data!;
+          return {
+            id: article.articleId ?? undefined,
+            title: article.title ?? "Untitled article",
+            subtitle: [article.source?.domain, (article as any).authorsByline]
+              .filter(Boolean)
+              .join(" · ") || undefined,
+            description: article.summary ?? article.description ?? undefined,
+            url: article.url ?? undefined,
+            imageUrl: sanitizeImageUrl(article.imageUrl),
+            imageShape: "landscape",
+            date: article.pubDate ?? undefined,
+            metrics:
+              scored.score != null
+                ? [{ label: "similarity", value: scored.score.toFixed(2) }]
+                : undefined,
+          };
+        });
 
       let output = createCurrentPageHeader(
         result.results.length,
@@ -190,7 +221,16 @@ Similarity Score: ${scored.score ?? "N/A"}
       output += articles.filter(Boolean).join("\n\n");
       output += "\n</articles>";
 
-      return toolResult(output);
+      return toolResult(
+        output,
+        resultsViewContent({
+          kind: "articles",
+          title: "Semantic News Search",
+          page,
+          size,
+          items: viewItems,
+        }),
+      );
     } catch (error) {
       console.error("Error in vector news search:", error);
       return toolResult(
@@ -213,5 +253,6 @@ export const newsVectorTool = {
     openWorldHint: true,
     destructiveHint: false,
   },
+  _meta: RESULTS_TOOL_META,
   createHandler: (perigon: Perigon) => searchVectorNews(perigon),
 } satisfies ToolDefinition<typeof newsVectorArgs>;

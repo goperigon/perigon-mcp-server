@@ -12,6 +12,14 @@ import {
   SOCIAL_QUOTA_NOTE,
   truncateText,
 } from "./formatting";
+import { RESULTS_TOOL_META } from "../../apps/results-viewer-html";
+import {
+  formatCompactNumber,
+  optionalMediaLine,
+  resultsViewContent,
+  sanitizeImageUrl,
+  type ResultsViewItem,
+} from "../utils/results-view";
 
 export const xPostsArgs = z.object({
   query: z
@@ -41,6 +49,10 @@ function formatXPost(post: SocialXPost): string {
     post.photoUrls?.length ? `${post.photoUrls.length} photo(s)` : null,
     post.videoUrls?.length ? `${post.videoUrls.length} video(s)` : null,
   ].filter(Boolean);
+  const avatarLine = optionalMediaLine("Author Avatar URL", post.author.avatarUrl);
+  const photoUrls = (post.photoUrls ?? [])
+    .map(sanitizeImageUrl)
+    .filter((u): u is string => Boolean(u));
   return [
     `<x_post id="${post.id}" url="${post.url}" author="@${post.author.screenName}"${post.createdAt ? ` created_at="${post.createdAt}"` : ""}${post.lang ? ` lang="${post.lang}"` : ""}>`,
     `Text: ${truncateText(post.text)}`,
@@ -53,8 +65,41 @@ function formatXPost(post: SocialXPost): string {
       ["bookmarks", post.bookmarks],
     ])}`,
     ...(media.length > 0 ? [`Media: ${media.join(", ")}`] : []),
+    ...(avatarLine ? [avatarLine] : []),
+    ...(photoUrls.length > 0 ? [`Photo URLs: ${photoUrls.join(", ")}`] : []),
     `</x_post>`,
   ].join("\n");
+}
+
+function xPostToViewItem(post: SocialXPost): ResultsViewItem {
+  const avatarUrl = sanitizeImageUrl(post.author.avatarUrl);
+  const mediaUrls = (post.photoUrls ?? [])
+    .map(sanitizeImageUrl)
+    .filter((u): u is string => Boolean(u));
+  const hasPhoto = mediaUrls.length > 0;
+  return {
+    id: post.id,
+    title: `@${post.author.screenName}`,
+    description: post.text?.trim() || undefined,
+    url: post.url,
+    imageUrl: hasPhoto ? mediaUrls[0] : avatarUrl,
+    avatarUrl,
+    mediaUrls: hasPhoto ? mediaUrls : undefined,
+    imageShape: hasPhoto ? "landscape" : "avatar",
+    date: post.createdAt ?? undefined,
+    badge: "X",
+    metrics: [
+      ...(post.views != null
+        ? [{ label: "views", value: formatCompactNumber(post.views) }]
+        : []),
+      ...(post.likes != null
+        ? [{ label: "likes", value: formatCompactNumber(post.likes) }]
+        : []),
+      ...(post.reposts != null
+        ? [{ label: "reposts", value: formatCompactNumber(post.reposts) }]
+        : []),
+    ],
+  };
 }
 
 export function searchXPosts(
@@ -78,6 +123,11 @@ export function searchXPosts(
           ...result.results.map(formatXPost),
           cursorFooter(result),
         ].join("\n\n"),
+        resultsViewContent({
+          kind: "social",
+          title: "X Posts",
+          items: result.results.map(xPostToViewItem),
+        }),
       );
     } catch (error) {
       console.error("Error searching X posts:", error);
@@ -99,5 +149,6 @@ export const xPostsTool = {
     idempotentHint: false,
     openWorldHint: true,
   },
+  _meta: RESULTS_TOOL_META,
   createHandler: (perigon: Perigon) => searchXPosts(perigon),
 } satisfies ToolDefinition<typeof xPostsArgs>;

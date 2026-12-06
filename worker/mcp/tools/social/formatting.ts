@@ -1,7 +1,14 @@
 import type {
+  SocialKeywordPost,
   SocialLinkedInFeedPost,
   SocialSearchResult,
 } from "../../../types/social";
+import {
+  formatCompactNumber,
+  optionalMediaLine,
+  sanitizeImageUrl,
+  type ResultsViewItem,
+} from "../utils/results-view";
 
 /** Post bodies (especially Reddit and LinkedIn) can run to thousands of characters. */
 const MAX_TEXT_CHARS = 1500;
@@ -57,7 +64,7 @@ export function pageFooter(result: SocialSearchResult<unknown>): string {
 }
 
 export function formatKeywordPost(
-  post: import("../../../types/social").SocialKeywordPost,
+  post: SocialKeywordPost,
   tag: "instagram_post" | "tiktok_post",
 ): string {
   const attrs = [
@@ -75,6 +82,7 @@ export function formatKeywordPost(
       : null,
   ].filter(Boolean);
   const audio = [post.audioTitle, post.audioAuthor].filter(Boolean).join(" — ");
+  const thumbnailLine = optionalMediaLine("Thumbnail URL", post.thumbnailUrl);
   const lines = [`<${tag} ${attrs.join(" ")}>`];
   if (creatorDetails.length > 0) {
     lines.push(`Creator: ${creatorDetails.join(" · ")}`);
@@ -105,6 +113,9 @@ export function formatKeywordPost(
   if (audio) {
     lines.push(`Audio: ${audio}`);
   }
+  if (thumbnailLine) {
+    lines.push(thumbnailLine);
+  }
   lines.push(
     `Engagement: ${formatMetrics([
       ["views", post.viewsCount],
@@ -115,6 +126,44 @@ export function formatKeywordPost(
   );
   lines.push(`</${tag}>`);
   return lines.join("\n");
+}
+
+export function keywordPostToViewItem(
+  post: SocialKeywordPost,
+  platform: "Instagram" | "TikTok",
+): ResultsViewItem {
+  const handle = post.profileHandle ? `@${post.profileHandle}` : undefined;
+  const authorTitle =
+    [post.profileDisplayName, handle].filter(Boolean).join(" · ") || platform;
+  return {
+    id: post.id,
+    title: authorTitle,
+    subtitle: post.platformType
+      ? `${platform} ${post.platformType.toLowerCase()}`
+      : platform,
+    description:
+      post.caption?.trim() ||
+      post.matchedSnippets?.[0] ||
+      post.transcript?.trim() ||
+      undefined,
+    url: post.url,
+    imageUrl: sanitizeImageUrl(post.thumbnailUrl),
+    imageShape: "landscape",
+    date: post.publishedAt ?? undefined,
+    badge: platform,
+    metrics: [
+      ...(post.viewsCount != null
+        ? [{ label: "views", value: formatCompactNumber(post.viewsCount) }]
+        : []),
+      ...(post.likesCount != null
+        ? [{ label: "likes", value: formatCompactNumber(post.likesCount) }]
+        : []),
+      ...(post.commentsCount != null
+        ? [{ label: "comments", value: formatCompactNumber(post.commentsCount) }]
+        : []),
+    ],
+    tags: post.hashtags?.slice(0, 4).map((h) => `#${h.replace(/^#/, "")}`),
+  };
 }
 
 export function formatLinkedInFeedPost(

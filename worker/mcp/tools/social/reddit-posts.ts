@@ -12,6 +12,14 @@ import {
   SOCIAL_QUOTA_NOTE,
   truncateText,
 } from "./formatting";
+import { RESULTS_TOOL_META } from "../../apps/results-viewer-html";
+import {
+  formatCompactNumber,
+  optionalMediaLine,
+  resultsViewContent,
+  sanitizeImageUrl,
+  type ResultsViewItem,
+} from "../utils/results-view";
 
 export const redditPostsArgs = z.object({
   query: z
@@ -51,6 +59,7 @@ function formatRedditPost(post: SocialRedditPost): string {
     post.over18 ? "NSFW" : null,
     post.locked ? "locked" : null,
   ].filter(Boolean);
+  const thumbnailLine = optionalMediaLine("Thumbnail URL", post.thumbnail);
   return [
     `<reddit_post id="${post.id}"${post.url ? ` url="${post.url}"` : ""} subreddit="${post.subredditPrefixed ?? post.subreddit ?? ""}"${post.author ? ` author="u/${post.author}"` : ""}${post.createdAt ? ` created_at="${post.createdAt}"` : ""}>`,
     `Title: ${post.title ?? "N/A"}`,
@@ -61,9 +70,35 @@ function formatRedditPost(post: SocialRedditPost): string {
       ["comments", post.numComments],
       ["crossposts", post.numCrossposts],
     ])}`,
+    ...(thumbnailLine ? [thumbnailLine] : []),
     ...(flags.length > 0 ? [`Details: ${flags.join(", ")}`] : []),
     `</reddit_post>`,
   ].join("\n");
+}
+
+function redditPostToViewItem(post: SocialRedditPost): ResultsViewItem {
+  const sub = post.subredditPrefixed ?? (post.subreddit ? `r/${post.subreddit}` : undefined);
+  return {
+    id: post.id,
+    title: post.title ?? "Untitled Reddit post",
+    subtitle: [sub, post.author ? `u/${post.author}` : null]
+      .filter(Boolean)
+      .join(" · ") || undefined,
+    description: post.text?.trim() || undefined,
+    url: post.url ?? post.linkUrl ?? undefined,
+    imageUrl: sanitizeImageUrl(post.thumbnail),
+    imageShape: "landscape",
+    date: post.createdAt ?? undefined,
+    badge: post.flair ?? "Reddit",
+    metrics: [
+      ...(post.score != null
+        ? [{ label: "score", value: formatCompactNumber(post.score) }]
+        : []),
+      ...(post.numComments != null
+        ? [{ label: "comments", value: formatCompactNumber(post.numComments) }]
+        : []),
+    ],
+  };
 }
 
 export function searchRedditPosts(
@@ -91,6 +126,11 @@ export function searchRedditPosts(
           ...result.results.map(formatRedditPost),
           cursorFooter(result),
         ].join("\n\n"),
+        resultsViewContent({
+          kind: "social",
+          title: "Reddit Posts",
+          items: result.results.map(redditPostToViewItem),
+        }),
       );
     } catch (error) {
       console.error("Error searching Reddit posts:", error);
@@ -112,5 +152,6 @@ export const redditPostsTool = {
     idempotentHint: false,
     openWorldHint: true,
   },
+  _meta: RESULTS_TOOL_META,
   createHandler: (perigon: Perigon) => searchRedditPosts(perigon),
 } satisfies ToolDefinition<typeof redditPostsArgs>;
