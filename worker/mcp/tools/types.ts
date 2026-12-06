@@ -27,6 +27,7 @@ export interface ToolDefinition<T extends z.ZodObject<any> = z.ZodObject<any>> {
   description: string;
   parameters: T;
   annotations: ToolAnnotations;
+  _meta?: Record<string, unknown>;
   createHandler: (perigon: Perigon) => ToolCallback<T>;
 }
 

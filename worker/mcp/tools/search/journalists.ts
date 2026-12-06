@@ -10,6 +10,13 @@ import {
   createPaginationHeader,
 } from "../utils/formatting";
 import { createErrorMessage } from "../utils/error-handling";
+import { RESULTS_TOOL_META } from "../../apps/results-viewer-html";
+import {
+  optionalMediaLine,
+  resultsViewContent,
+  sanitizeImageUrl,
+  type ResultsViewItem,
+} from "../utils/results-view";
 
 /**
  * Schema for journalists search arguments
@@ -197,6 +204,8 @@ export function searchJournalists(
           .filter(Boolean)
           .join("\n  ");
 
+        const imageLine = optionalMediaLine("Image URL", journalist.imageUrl);
+
         return `<journalist id="${journalist.id}" name="${journalist.name}">
 Headline: ${journalist.headline}
 Full Name: ${journalist.fullName ?? "N/A"}
@@ -218,9 +227,37 @@ Top Topics: ${journalist.topTopics?.map((t) => t.name).join(", ") || "N/A"}
 Top Categories: ${journalist.topCategories?.map((c) => c.name).join(", ") || "N/A"}
 Twitter: ${journalist.twitterHandle ?? "N/A"}
 LinkedIn: ${journalist.linkedinUrl ?? "N/A"}
-Email: ${journalist.email ?? "N/A"}
+Email: ${journalist.email ?? "N/A"}${imageLine ? `\n${imageLine}` : ""}
 </journalist>`;
       });
+
+      const viewItems: ResultsViewItem[] = result.results.map((journalist) => ({
+        id: journalist.id ?? undefined,
+        title: journalist.fullName ?? journalist.name ?? "Unknown journalist",
+        subtitle:
+          [
+            journalist.title,
+            journalist.topSources?.[0]?.name,
+          ]
+            .filter(Boolean)
+            .join(" · ") || undefined,
+        description: journalist.headline ?? undefined,
+        url:
+          sanitizeImageUrl(journalist.linkedinUrl) ??
+          (journalist.twitterHandle
+            ? `https://x.com/${journalist.twitterHandle.replace(/^@/, "")}`
+            : undefined),
+        imageUrl: sanitizeImageUrl(journalist.imageUrl),
+        imageShape: "avatar",
+        metrics:
+          journalist.avgMonthlyPosts != null
+            ? [{ label: "posts/mo", value: String(journalist.avgMonthlyPosts) }]
+            : undefined,
+        tags: journalist.topTopics
+          ?.map((t) => t.name)
+          .filter((name): name is string => Boolean(name))
+          .slice(0, 4),
+      }));
 
       let output = createPaginationHeader(
         result.numResults,
@@ -232,7 +269,17 @@ Email: ${journalist.email ?? "N/A"}
       output += journalists.join("\n\n");
       output += "\n</journalists>";
 
-      return toolResult(output);
+      return toolResult(
+        output,
+        resultsViewContent({
+          kind: "journalists",
+          title: "Journalists",
+          total: result.numResults,
+          page,
+          size,
+          items: viewItems,
+        }),
+      );
     } catch (error) {
       console.error("Error searching journalists:", error);
       return toolResult(
@@ -256,5 +303,6 @@ export const journalistsTool = {
     openWorldHint: true,
     destructiveHint: false,
   },
+  _meta: RESULTS_TOOL_META,
   createHandler: (perigon: Perigon) => searchJournalists(perigon),
 } satisfies ToolDefinition<typeof journalistsArgs>;

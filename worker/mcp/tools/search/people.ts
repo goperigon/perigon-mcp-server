@@ -13,6 +13,13 @@ import {
   formatWikidataDate,
 } from "../utils/formatting";
 import { createErrorMessage } from "../utils/error-handling";
+import { RESULTS_TOOL_META } from "../../apps/results-viewer-html";
+import {
+  optionalMediaLine,
+  resultsViewContent,
+  sanitizeImageUrl,
+  type ResultsViewItem,
+} from "../utils/results-view";
 
 /**
  * Schema for people search arguments
@@ -88,6 +95,7 @@ export function searchPeople(
       if (result.numResults === 0) return noResults;
 
       const people = result.results.map((person) => {
+        const imageLine = optionalMediaLine("Image URL", person.image?.url);
         return `<person wikidata_id="${person.wikidataId ?? ""}" name="${person.name ?? ""}">
 Aliases: ${person.aliases?.join(", ") || "N/A"}
 Occupation: ${formatLabelList(person.occupation)}
@@ -95,11 +103,26 @@ Position: ${formatLabelList(person.position)}
 Political Party: ${formatLabelList(person.politicalParty)}
 Gender: ${formatLabel(person.gender)}
 Date Of Birth: ${formatWikidataDate(person.dateOfBirth)}
-Date Of Death: ${formatWikidataDate(person.dateOfDeath)}
-Image URL: ${person.image?.url ?? "N/A"}
+Date Of Death: ${formatWikidataDate(person.dateOfDeath)}${imageLine ? `\n${imageLine}` : ""}
 Description: ${person.description ?? "N/A"}
 Updated At: ${person.updatedAt ?? "N/A"}
 </person>`;
+      });
+
+      const viewItems: ResultsViewItem[] = result.results.map((person) => {
+        const occupation = formatLabelList(person.occupation, "");
+        return {
+          id: person.wikidataId ?? undefined,
+          title: person.name ?? "Unknown person",
+          subtitle: occupation || undefined,
+          description: person.description ?? undefined,
+          url: person.wikidataId
+            ? `https://www.wikidata.org/wiki/${person.wikidataId}`
+            : undefined,
+          imageUrl: sanitizeImageUrl(person.image?.url),
+          imageShape: "avatar",
+          badge: person.wikidataId ?? undefined,
+        };
       });
 
       let output = createPaginationHeader(
@@ -112,7 +135,17 @@ Updated At: ${person.updatedAt ?? "N/A"}
       output += people.join("\n\n");
       output += "\n</people>";
 
-      return toolResult(output);
+      return toolResult(
+        output,
+        resultsViewContent({
+          kind: "people",
+          title: "People",
+          total: result.numResults,
+          page,
+          size,
+          items: viewItems,
+        }),
+      );
     } catch (error) {
       console.error("Error searching people:", error);
       return toolResult(
@@ -136,5 +169,6 @@ export const peopleTool = {
     openWorldHint: true,
     destructiveHint: false,
   },
+  _meta: RESULTS_TOOL_META,
   createHandler: (perigon: Perigon) => searchPeople(perigon),
 } satisfies ToolDefinition<typeof peopleArgs>;

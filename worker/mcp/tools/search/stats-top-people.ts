@@ -5,6 +5,12 @@ import { ToolCallback, ToolDefinition } from "../types";
 import { statsFilterArgs, statsFilters } from "../schemas/stats";
 import { toolResult, noResults } from "../utils/formatting";
 import { createErrorMessage } from "../utils/error-handling";
+import { RESULTS_TOOL_META } from "../../apps/results-viewer-html";
+import {
+  resultsViewContent,
+  sanitizeImageUrl,
+  type ResultsViewItem,
+} from "../utils/results-view";
 
 function parseTime(str: string) {
   if (str === "") return undefined;
@@ -104,20 +110,48 @@ export function getTopPeople(
         const occupation = escapeAttr(
           (p.person?.occupation ?? []).map((o) => o.label).join(", "),
         );
+        const imageUrl = sanitizeImageUrl(p.person?.image?.url);
+        const imageAttr = imageUrl ? ` image_url="${escapeAttr(imageUrl)}"` : "";
         return (
           `<person rank="${i + 1}" wikidata_id="${p.wikidataId}" name="${name}" ` +
           `current_mentions="${p.currentMentions}" baseline_mentions="${p.baselineMentions}" ` +
           `current_rate_per_day="${p.currentRatePerDay.toFixed(2)}" baseline_rate_per_day="${p.baselineRatePerDay.toFixed(2)}" ` +
-          `spike_score="${p.spikeScore.toFixed(2)}" occupation="${occupation}" description="${description}" />`
+          `spike_score="${p.spikeScore.toFixed(2)}" occupation="${occupation}" description="${description}"${imageAttr} />`
         );
       });
+
+      const viewItems: ResultsViewItem[] = result.data.map((p, i) => ({
+        id: p.wikidataId,
+        rank: i + 1,
+        title: p.person?.name ?? p.wikidataId,
+        subtitle:
+          (p.person?.occupation ?? []).map((o) => o.label).join(", ") ||
+          undefined,
+        description: p.person?.description ?? undefined,
+        url: `https://www.wikidata.org/wiki/${p.wikidataId}`,
+        imageUrl: sanitizeImageUrl(p.person?.image?.url),
+        imageShape: "avatar",
+        badge: `${p.spikeScore.toFixed(2)}× spike`,
+        metrics: [
+          { label: "current", value: String(p.currentMentions) },
+          { label: "baseline", value: String(p.baselineMentions) },
+        ],
+      }));
 
       let output = `Got ${result.total} people with highest spike scores\n`;
       output += `<top_people_results>\n`;
       output += rows.join("\n");
       output += `\n</top_people_results>`;
 
-      return toolResult(output);
+      return toolResult(
+        output,
+        resultsViewContent({
+          kind: "leaderboard",
+          title: "Trending People",
+          total: result.total,
+          items: viewItems,
+        }),
+      );
     } catch (error) {
       console.error("Error in get_top_people:", error);
       return toolResult(
@@ -138,5 +172,6 @@ export const topPeopleTool = {
     openWorldHint: true,
     destructiveHint: false,
   },
+  _meta: RESULTS_TOOL_META,
   createHandler: (perigon: Perigon) => getTopPeople(perigon),
 } satisfies ToolDefinition<typeof topPeopleArgs>;

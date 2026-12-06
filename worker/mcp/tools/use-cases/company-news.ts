@@ -9,6 +9,13 @@ import {
   describeDefaultCountry,
 } from "../utils/formatting";
 import { createErrorMessage } from "../utils/error-handling";
+import { RESULTS_TOOL_META } from "../../apps/results-viewer-html";
+import {
+  optionalMediaLine,
+  resultsViewContent,
+  sanitizeImageUrl,
+  type ResultsViewItem,
+} from "../utils/results-view";
 
 /**
  * Schema for company news search arguments
@@ -83,11 +90,15 @@ export function getCompanyNews(
 
         if (companyResult.numResults > 0) {
           const company = companyResult.results[0];
+          const logoLine = optionalMediaLine(
+            "Logo URL",
+            company.logo ?? company.favicon,
+          );
           companyInfo = `\n<company-context>
 Company: ${company.name}
 Industry: ${company.industry || "N/A"}
 CEO: ${company.ceo || "N/A"}
-Description: ${company.description || "N/A"}
+Description: ${company.description || "N/A"}${logoLine ? `\n${logoLine}` : ""}
 </company-context>\n`;
         }
       } catch (error) {
@@ -120,15 +131,28 @@ Description: ${company.description || "N/A"}
         const journalistIds =
           article.journalists?.map((journalist) => journalist.id).join(", ") ??
           "";
+        const imageLine = optionalMediaLine("Image URL", article.imageUrl);
 
         return `<article id="${article.articleId}" title="${article.title}">
+URL: ${article.url}
 Content: ${article.summary || article.content}
 Pub Date: ${article.pubDate} (UTC)
-Source: ${article.source?.domain}
+Source: ${article.source?.domain}${imageLine ? `\n${imageLine}` : ""}
 Story Id: ${article.clusterId}
 Journalist Ids: ${journalistIds}
 </article>`;
       });
+
+      const viewItems: ResultsViewItem[] = newsResult.articles.map((article) => ({
+        id: article.articleId ?? undefined,
+        title: article.title ?? "Untitled article",
+        subtitle: article.source?.domain ?? undefined,
+        description: article.summary ?? article.description ?? undefined,
+        url: article.url ?? undefined,
+        imageUrl: sanitizeImageUrl(article.imageUrl),
+        imageShape: "landscape",
+        date: article.pubDate ?? undefined,
+      }));
 
       let output = `Recent news for "${companyName}" (last ${days} days, as of ${todayStr}):`;
       output += companyInfo;
@@ -137,7 +161,15 @@ Journalist Ids: ${journalistIds}
       output += articles.join("\n\n");
       output += "\n</articles>";
 
-      return toolResult(output);
+      return toolResult(
+        output,
+        resultsViewContent({
+          kind: "articles",
+          title: `News: ${companyName}`,
+          total: newsResult.numResults,
+          items: viewItems,
+        }),
+      );
     } catch (error) {
       console.error("Error getting company news:", error);
       return toolResult(
@@ -166,5 +198,6 @@ export const companyNewsTool = {
     openWorldHint: true,
     destructiveHint: false,
   },
+  _meta: RESULTS_TOOL_META,
   createHandler: (perigon: Perigon) => getCompanyNews(perigon),
 } satisfies ToolDefinition<typeof companyNewsArgs>;

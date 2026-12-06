@@ -1,4 +1,20 @@
+import React from "react";
 import ReactMarkdown from "react-markdown";
+
+function SafeMarkdownImage({ src, alt }: { src?: string; alt?: string }) {
+  const [failed, setFailed] = React.useState(false);
+  if (!src || !/^https?:\/\//i.test(src.trim()) || failed) return null;
+  return (
+    <img
+      src={src.trim()}
+      alt={alt ?? ""}
+      loading="lazy"
+      referrerPolicy="no-referrer"
+      onError={() => setFailed(true)}
+      className="my-2 max-h-64 max-w-full rounded-lg border border-border object-cover"
+    />
+  );
+}
 
 export function MessageText({ text }: { text: string }) {
   return (
@@ -75,6 +91,7 @@ export function MessageText({ text }: { text: string }) {
             {children}
           </a>
         ),
+        img: ({ src, alt }) => <SafeMarkdownImage src={src} alt={alt} />,
       }}
     >
       {text}

@@ -85,6 +85,7 @@ describe("createErrorMessage classification guidance", () => {
     expect(msg).toContain("do not retry");
     expect(msg).toContain("get_api_access");
     expect(msg).toContain("plan");
+    expect(msg).toContain("https://www.perigon.io/account/billing");
   });
 
   test("403 with quota phrasing appends quota guidance instead of plan guidance", async () => {
@@ -95,6 +96,7 @@ describe("createErrorMessage classification guidance", () => {
     const msg = await createErrorMessage(new HttpError(403, body));
     expect(msg).toContain("exhausted its usage quota");
     expect(msg).toContain("get_api_access");
+    expect(msg).toContain("https://www.perigon.io/account/billing");
   });
 
   test("403 with the API's request-limit messages appends quota guidance", async () => {

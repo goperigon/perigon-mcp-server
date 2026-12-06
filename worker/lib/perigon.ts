@@ -255,12 +255,26 @@ export interface TopEntitiesDto {
   totalSources?: number;
   sources?: TopEntityItem[];
   /** Expanded records, present only for types listed in `expandEntities`. */
-  topPeople?: Array<{ wikidataId: string; name?: string | null }>;
-  topCompanies?: Array<{ id: string; name?: string | null }>;
+  topPeople?: Array<{
+    wikidataId: string;
+    name?: string | null;
+    image?: { url?: string | null } | null;
+    description?: string | null;
+  }>;
+  topCompanies?: Array<{
+    id: string;
+    name?: string | null;
+    logo?: string | null;
+    favicon?: string | null;
+    domains?: string[] | null;
+    industry?: string | null;
+  }>;
   topJournalists?: Array<{
     id: string;
     name?: string | null;
     fullName?: string | null;
+    imageUrl?: string | null;
+    title?: string | null;
   }>;
 }
 
@@ -276,6 +290,7 @@ export interface PersonSpike {
     wikidataId: string;
     name: string;
     description?: string | null;
+    image?: { url?: string | null } | null;
     occupation?: Array<{ wikidataId: string; label: string }>;
     [key: string]: unknown;
   };
@@ -293,6 +308,8 @@ export interface CompanySpike {
     id: string;
     name: string;
     domains?: string[];
+    logo?: string | null;
+    favicon?: string | null;
     industry?: string | null;
     sector?: string | null;
     country?: string | null;
@@ -522,6 +539,7 @@ export interface StoriesFullResult {
 
 /** `/v1/sources/{id}` response — same fields as a `search_sources` result item. */
 export interface SourceDetail {
+  id?: string | null;
   name?: string | null;
   domain?: string | null;
   description?: string | null;
@@ -530,6 +548,9 @@ export interface SourceDetail {
   avgMonthlyPosts?: number | null;
   paywall?: boolean | null;
   altNames?: string[] | null;
+  logoSquare?: { url?: string | null } | null;
+  logoFavIcon?: { url?: string | null } | null;
+  logoLarge?: { url?: string | null } | null;
   topTopics?: Array<{ name?: string | null; count?: number | null }> | null;
   location?: {
     country?: string | null;

@@ -1,0 +1,620 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Perigon Results Viewer</title>
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html,
+      body {
+        background: transparent;
+        color: var(--color-text-primary, light-dark(#121212, #f2f2f2));
+        font-family: var(
+          --font-sans,
+          -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          Roboto,
+          sans-serif
+        );
+        font-size: var(--font-size-base, 14px);
+        line-height: 1.45;
+      }
+
+      body {
+        padding: 4px 0 8px;
+      }
+
+      body.collapsed {
+        display: none !important;
+      }
+
+      .header {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 4px 4px 10px;
+      }
+
+      .header-title {
+        font-size: 14px;
+        font-weight: 600;
+      }
+
+      .header-meta {
+        font-size: 12px;
+        color: var(--color-text-secondary, light-dark(#57534e, #a8a29e));
+        white-space: nowrap;
+      }
+
+      .list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .card {
+        display: flex;
+        gap: 12px;
+        padding: 10px 12px;
+        border-radius: 10px;
+        border: 1px solid light-dark(rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.1));
+        background: light-dark(rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.03));
+        transition: border-color 0.15s ease;
+      }
+
+      .card:hover {
+        border-color: light-dark(rgba(34, 124, 157, 0.4), rgba(52, 179, 226, 0.4));
+      }
+
+      .rank {
+        flex: 0 0 26px;
+        font-size: 12px;
+        font-weight: 700;
+        color: light-dark(#227c9d, #34b3e2);
+        padding-top: 2px;
+        text-align: right;
+      }
+
+      .thumb {
+        position: relative;
+        flex-shrink: 0;
+        overflow: hidden;
+        background: light-dark(#f1f0ec, #2a2a2a);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: light-dark(#57534e, #a8a29e);
+        font-weight: 600;
+        font-size: 13px;
+        user-select: none;
+      }
+
+      .thumb-landscape {
+        width: 112px;
+        height: 68px;
+        border-radius: 7px;
+      }
+
+      .thumb-avatar {
+        width: 44px;
+        height: 44px;
+        border-radius: 999px;
+      }
+
+      .thumb-logo {
+        width: 40px;
+        height: 40px;
+        border-radius: 8px;
+        padding: 4px;
+        background: light-dark(#ffffff, #252525);
+        border: 1px solid light-dark(rgba(0, 0, 0, 0.06), rgba(255, 255, 255, 0.08));
+      }
+
+      .thumb img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+
+      .thumb-logo img {
+        object-fit: contain;
+      }
+
+      .body {
+        flex: 1 1 auto;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .top-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .mini-avatar {
+        width: 18px;
+        height: 18px;
+        border-radius: 999px;
+        object-fit: cover;
+        flex-shrink: 0;
+        background: light-dark(#e7e5e4, #333);
+      }
+
+      .title {
+        font-weight: 600;
+        font-size: 13.5px;
+        color: inherit;
+        text-decoration: none;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+
+      a.title:hover {
+        color: light-dark(#227c9d, #34b3e2);
+        text-decoration: underline;
+      }
+
+      .subtitle {
+        font-size: 12px;
+        color: var(--color-text-secondary, light-dark(#57534e, #a8a29e));
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .description {
+        font-size: 12.5px;
+        color: var(--color-text-secondary, light-dark(#44403c, #c1c1c1));
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+
+      .meta-row {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px 10px;
+        margin-top: 2px;
+        font-size: 11.5px;
+        color: var(--color-text-secondary, light-dark(#57534e, #a8a29e));
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 1px 7px;
+        border-radius: 6px;
+        font-size: 11px;
+        font-weight: 500;
+        background: light-dark(rgba(34, 124, 157, 0.1), rgba(52, 179, 226, 0.16));
+        color: light-dark(#227c9d, #34b3e2);
+      }
+
+      .metric {
+        display: inline-flex;
+        align-items: baseline;
+        gap: 3px;
+      }
+
+      .metric strong {
+        font-weight: 600;
+        color: var(--color-text-primary, light-dark(#1c1917, #f5f5f4));
+      }
+
+      .tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        margin-top: 2px;
+      }
+
+      .tag {
+        font-size: 11px;
+        padding: 1px 6px;
+        border-radius: 6px;
+        background: light-dark(rgba(0, 0, 0, 0.05), rgba(255, 255, 255, 0.08));
+        color: var(--color-text-secondary, light-dark(#57534e, #d6d3d1));
+      }
+
+      .expand-bar {
+        margin-top: 8px;
+        padding: 7px 10px;
+        text-align: center;
+        font-size: 12px;
+        font-weight: 500;
+        cursor: pointer;
+        border-radius: 8px;
+        border: 1px solid light-dark(rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.1));
+        color: light-dark(#227c9d, #34b3e2);
+        background: transparent;
+        width: 100%;
+      }
+
+      .expand-bar:hover {
+        background: light-dark(rgba(34, 124, 157, 0.06), rgba(52, 179, 226, 0.1));
+      }
+
+      @media (max-width: 480px) {
+        .thumb-landscape {
+          width: 84px;
+          height: 54px;
+        }
+      }
+    </style>
+  </head>
+  <body class="collapsed">
+    <div id="root"></div>
+
+    <script>
+      const DEFAULT_VISIBLE = 10;
+      let currentView = null;
+      let expanded = false;
+
+      // ─── JSON-RPC transport (per SEP-1865 §Communication Protocol) ────────────
+      const pending = new Map();
+      let nextId = 0;
+
+      function send(msg) {
+        window.parent.postMessage(msg, "*");
+      }
+
+      function request(method, params) {
+        return new Promise((resolve, reject) => {
+          const id = ++nextId;
+          pending.set(id, { resolve, reject });
+          send({ jsonrpc: "2.0", id, method, params: params ?? {} });
+        });
+      }
+
+      function notify(method, params) {
+        send({ jsonrpc: "2.0", method, params: params ?? {} });
+      }
+
+      window.addEventListener("message", (ev) => {
+        const msg = ev.data;
+        if (!msg || msg.jsonrpc !== "2.0") return;
+
+        if (msg.id !== undefined && pending.has(msg.id)) {
+          const { resolve, reject } = pending.get(msg.id);
+          pending.delete(msg.id);
+          msg.error ? reject(msg.error) : resolve(msg.result);
+          return;
+        }
+
+        if (msg.method === "ui/resource-teardown") {
+          if (msg.id !== undefined) {
+            send({ jsonrpc: "2.0", id: msg.id, result: {} });
+          }
+          return;
+        }
+
+        if (msg.method === "ui/notifications/tool-result") {
+          const view = msg.params?.structuredContent?.view;
+          if (view && Array.isArray(view.items) && view.items.length > 0) {
+            currentView = view;
+            expanded = false;
+            document.body.classList.remove("collapsed");
+            render();
+          } else {
+            collapse();
+          }
+          return;
+        }
+
+        if (msg.method === "ui/notifications/tool-input") return;
+
+        if (msg.method === "ui/notifications/host-context-changed") {
+          applyHostContext(msg.params);
+          return;
+        }
+      });
+
+      // ─── Lifecycle: ui/initialize → initialized (per SEP-1865 §Lifecycle) ─────
+      request("ui/initialize", {
+        protocolVersion: "2026-01-26",
+        appInfo: { name: "perigon-results-viewer", version: "1.0.0" },
+        appCapabilities: { availableDisplayModes: ["inline"] },
+      })
+        .then((result) => {
+          const hostContext = result?.hostContext;
+          if (hostContext) applyHostContext(hostContext);
+          applyContainerDimensions(hostContext?.containerDimensions);
+          notify("ui/notifications/initialized", {});
+        })
+        .catch(() => {
+          notify("ui/notifications/initialized", {});
+        });
+
+      const sizeObs = new ResizeObserver((entries) => {
+        const r = entries[0]?.contentRect;
+        if (r) {
+          notify("ui/notifications/size-changed", {
+            width: Math.round(r.width),
+            height: Math.round(r.height),
+          });
+        }
+      });
+      sizeObs.observe(document.body);
+
+      function collapse() {
+        document.body.classList.add("collapsed");
+        notify("ui/notifications/size-changed", { width: 0, height: 0 });
+      }
+
+      function applyHostContext(ctx) {
+        if (!ctx) return;
+        if (ctx.theme === "light" || ctx.theme === "dark") {
+          document.documentElement.style.colorScheme = ctx.theme;
+        }
+        if (ctx.styles?.variables) {
+          const root = document.documentElement;
+          for (const [k, v] of Object.entries(ctx.styles.variables)) {
+            if (v != null) root.style.setProperty(k, v);
+          }
+        }
+        if (ctx.styles?.css?.fonts) {
+          let tag = document.getElementById("host-fonts");
+          if (!tag) {
+            tag = document.createElement("style");
+            tag.id = "host-fonts";
+            document.head.appendChild(tag);
+          }
+          tag.textContent = ctx.styles.css.fonts;
+        }
+      }
+
+      function applyContainerDimensions(dim) {
+        if (!dim) return;
+        const root = document.documentElement;
+        if ("height" in dim) root.style.height = "100vh";
+        else if ("maxHeight" in dim && dim.maxHeight) {
+          root.style.maxHeight = dim.maxHeight + "px";
+        }
+        if ("width" in dim) root.style.width = "100vw";
+        else if ("maxWidth" in dim && dim.maxWidth) {
+          root.style.maxWidth = dim.maxWidth + "px";
+        }
+      }
+
+      // ─── Safe helpers ─────────────────────────────────────────────────────────
+      function safeUrl(value) {
+        if (typeof value !== "string") return null;
+        const trimmed = value.trim();
+        return /^https?:\/\//i.test(trimmed) ? trimmed : null;
+      }
+
+      function initials(text) {
+        const words = String(text || "")
+          .replace(/^[@#]/, "")
+          .trim()
+          .split(/\s+/)
+          .map((w) => w.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g, ""))
+          .filter(Boolean);
+        if (words.length === 0) return "•";
+        if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+        return (words[0][0] + words[1][0]).toUpperCase();
+      }
+
+      function formatDate(iso) {
+        if (!iso) return null;
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return String(iso);
+        return d.toLocaleDateString(undefined, {
+          month: "short",
+          day: "numeric",
+          year: "numeric",
+        });
+      }
+
+      function buildThumb(item) {
+        const shape = item.imageShape || "landscape";
+        const primaryUrl = safeUrl(item.imageUrl);
+        const fallbackLabel = initials(item.title);
+        const box = document.createElement("div");
+        box.className = "thumb thumb-" + shape;
+
+        const showFallback = () => {
+          box.textContent = fallbackLabel;
+        };
+
+        if (!primaryUrl) {
+          if (shape === "landscape") return null;
+          showFallback();
+          return box;
+        }
+
+        const img = document.createElement("img");
+        img.src = primaryUrl;
+        img.alt = item.title || "";
+        img.loading = "lazy";
+        img.referrerPolicy = "no-referrer";
+        img.onerror = () => {
+          img.remove();
+          if (shape === "landscape") {
+            box.remove();
+          } else {
+            showFallback();
+          }
+        };
+        box.appendChild(img);
+        return box;
+      }
+
+      function render() {
+        const root = document.getElementById("root");
+        root.textContent = "";
+        if (!currentView) return;
+
+        const header = document.createElement("div");
+        header.className = "header";
+        const hTitle = document.createElement("div");
+        hTitle.className = "header-title";
+        hTitle.textContent = currentView.title || "Results";
+        header.appendChild(hTitle);
+
+        const countText =
+          typeof currentView.total === "number"
+            ? `${currentView.items.length} of ${currentView.total.toLocaleString()}`
+            : `${currentView.items.length} results`;
+        const hMeta = document.createElement("div");
+        hMeta.className = "header-meta";
+        hMeta.textContent = countText;
+        header.appendChild(hMeta);
+        root.appendChild(header);
+
+        const list = document.createElement("div");
+        list.className = "list";
+
+        const visibleItems = expanded
+          ? currentView.items
+          : currentView.items.slice(0, DEFAULT_VISIBLE);
+
+        for (const item of visibleItems) {
+          const card = document.createElement("div");
+          card.className = "card";
+
+          if (typeof item.rank === "number") {
+            const rankEl = document.createElement("div");
+            rankEl.className = "rank";
+            rankEl.textContent = `#${item.rank}`;
+            card.appendChild(rankEl);
+          }
+
+          const thumb = buildThumb(item);
+          if (thumb) card.appendChild(thumb);
+
+          const body = document.createElement("div");
+          body.className = "body";
+
+          const topRow = document.createElement("div");
+          topRow.className = "top-row";
+
+          const miniAvatarUrl = safeUrl(item.avatarUrl);
+          if (miniAvatarUrl && miniAvatarUrl !== safeUrl(item.imageUrl)) {
+            const av = document.createElement("img");
+            av.className = "mini-avatar";
+            av.src = miniAvatarUrl;
+            av.alt = "";
+            av.loading = "lazy";
+            av.referrerPolicy = "no-referrer";
+            av.onerror = () => av.remove();
+            topRow.appendChild(av);
+          }
+
+          const linkUrl = safeUrl(item.url);
+          const titleEl = document.createElement(linkUrl ? "a" : "div");
+          titleEl.className = "title";
+          titleEl.textContent = item.title || "Untitled";
+          if (linkUrl) {
+            titleEl.href = linkUrl;
+            titleEl.target = "_blank";
+            titleEl.rel = "noopener noreferrer";
+          }
+          topRow.appendChild(titleEl);
+          body.appendChild(topRow);
+
+          if (item.subtitle) {
+            const sub = document.createElement("div");
+            sub.className = "subtitle";
+            sub.textContent = item.subtitle;
+            body.appendChild(sub);
+          }
+
+          if (item.description) {
+            const desc = document.createElement("div");
+            desc.className = "description";
+            desc.textContent = item.description;
+            body.appendChild(desc);
+          }
+
+          const hasMeta =
+            item.badge ||
+            item.date ||
+            (Array.isArray(item.metrics) && item.metrics.length > 0);
+          if (hasMeta) {
+            const metaRow = document.createElement("div");
+            metaRow.className = "meta-row";
+            if (item.badge) {
+              const badge = document.createElement("span");
+              badge.className = "badge";
+              badge.textContent = item.badge;
+              metaRow.appendChild(badge);
+            }
+            const formattedDate = formatDate(item.date);
+            if (formattedDate) {
+              const dateEl = document.createElement("span");
+              dateEl.textContent = formattedDate;
+              metaRow.appendChild(dateEl);
+            }
+            if (Array.isArray(item.metrics)) {
+              for (const m of item.metrics) {
+                if (!m || !m.value) continue;
+                const mEl = document.createElement("span");
+                mEl.className = "metric";
+                const val = document.createElement("strong");
+                val.textContent = m.value;
+                mEl.appendChild(val);
+                if (m.label) {
+                  mEl.appendChild(document.createTextNode(" " + m.label));
+                }
+                metaRow.appendChild(mEl);
+              }
+            }
+            body.appendChild(metaRow);
+          }
+
+          if (Array.isArray(item.tags) && item.tags.length > 0) {
+            const tagsEl = document.createElement("div");
+            tagsEl.className = "tags";
+            for (const tag of item.tags.slice(0, 5)) {
+              const tEl = document.createElement("span");
+              tEl.className = "tag";
+              tEl.textContent = tag;
+              tagsEl.appendChild(tEl);
+            }
+            body.appendChild(tagsEl);
+          }
+
+          card.appendChild(body);
+          list.appendChild(card);
+        }
+
+        root.appendChild(list);
+
+        if (currentView.items.length > DEFAULT_VISIBLE) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "expand-bar";
+          btn.textContent = expanded
+            ? "Show fewer"
+            : `Show all ${currentView.items.length} results`;
+          btn.onclick = () => {
+            expanded = !expanded;
+            render();
+          };
+          root.appendChild(btn);
+        }
+      }
+    </script>
+  </body>
+</html>

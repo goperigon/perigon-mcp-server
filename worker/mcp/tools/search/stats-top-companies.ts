@@ -5,6 +5,12 @@ import { ToolCallback, ToolDefinition } from "../types";
 import { statsFilterArgs, statsFilters } from "../schemas/stats";
 import { toolResult, noResults } from "../utils/formatting";
 import { createErrorMessage } from "../utils/error-handling";
+import { RESULTS_TOOL_META } from "../../apps/results-viewer-html";
+import {
+  resultsViewContent,
+  sanitizeImageUrl,
+  type ResultsViewItem,
+} from "../utils/results-view";
 
 function parseTime(str: string) {
   if (str === "") return undefined;
@@ -109,13 +115,42 @@ export function getTopCompanies(
         );
         const industry = escapeAttr(c.company?.industry ?? "");
         const sector = escapeAttr(c.company?.sector ?? "");
+        const logoUrl =
+          sanitizeImageUrl(c.company?.logo) ??
+          sanitizeImageUrl(c.company?.favicon);
+        const logoAttr = logoUrl ? ` logo_url="${escapeAttr(logoUrl)}"` : "";
         return (
           `<company rank="${i + 1}" id="${c.wikidataId}" name="${name}" ` +
           `domains="${domains}" tickers="${tickers}" industry="${industry}" sector="${sector}" ` +
           `current_mentions="${c.currentMentions}" baseline_mentions="${c.baselineMentions}" ` +
           `current_rate_per_day="${c.currentRatePerDay.toFixed(2)}" baseline_rate_per_day="${c.baselineRatePerDay.toFixed(2)}" ` +
-          `spike_score="${c.spikeScore.toFixed(2)}" />`
+          `spike_score="${c.spikeScore.toFixed(2)}"${logoAttr} />`
         );
+      });
+
+      const viewItems: ResultsViewItem[] = result.data.map((c, i) => {
+        const logoUrl =
+          sanitizeImageUrl(c.company?.logo) ??
+          sanitizeImageUrl(c.company?.favicon);
+        const firstDomain = c.company?.domains?.[0];
+        return {
+          id: c.wikidataId,
+          rank: i + 1,
+          title: c.company?.name ?? c.wikidataId,
+          subtitle:
+            [c.company?.industry ?? c.company?.sector, firstDomain]
+              .filter(Boolean)
+              .join(" · ") || undefined,
+          description: c.company?.description ?? undefined,
+          url: firstDomain ? `https://${firstDomain}` : undefined,
+          imageUrl: logoUrl,
+          imageShape: "logo",
+          badge: `${c.spikeScore.toFixed(2)}× spike`,
+          metrics: [
+            { label: "current", value: String(c.currentMentions) },
+            { label: "baseline", value: String(c.baselineMentions) },
+          ],
+        };
       });
 
       let output = `Got ${result.total} companies with highest spike scores\n`;
@@ -123,7 +158,15 @@ export function getTopCompanies(
       output += rows.join("\n");
       output += `\n</top_companies_results>`;
 
-      return toolResult(output);
+      return toolResult(
+        output,
+        resultsViewContent({
+          kind: "leaderboard",
+          title: "Trending Companies",
+          total: result.total,
+          items: viewItems,
+        }),
+      );
     } catch (error) {
       console.error("Error in get_top_companies:", error);
       return toolResult(
@@ -144,5 +187,6 @@ export const topCompaniesTool = {
     openWorldHint: true,
     destructiveHint: false,
   },
+  _meta: RESULTS_TOOL_META,
   createHandler: (perigon: Perigon) => getTopCompanies(perigon),
 } satisfies ToolDefinition<typeof topCompaniesArgs>;

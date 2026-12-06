@@ -6,7 +6,7 @@ import {
 import { CHAINING_REFERENCE } from "../../../worker/mcp/reference-resources";
 import { resolveNewsToolsForSession } from "../../../worker/mcp/tool-registration";
 import { SIGNAL_TOOL_NAMES } from "../../../worker/mcp/tools/selection";
-import { Scopes } from "../../../worker/types/types";
+import { Scopes, SocialSource } from "../../../worker/types/types";
 
 describe("buildInstructions", () => {
   test("lists only the session's tools", () => {
@@ -103,6 +103,31 @@ describe("buildInstructions", () => {
     ]) {
       expect(MCP_INSTRUCTIONS).toContain(`\`${name}\``);
     }
+  });
+
+  test("explains plan-blocked channels and capabilities without naming unregistered tools", () => {
+    const newsTools = resolveNewsToolsForSession([Scopes.CLUSTERS], null);
+    const text = buildInstructions(
+      new Set<string>([...newsTools, "search_x_posts"]),
+      {
+        allowedSocialSources: [SocialSource.X],
+        scopes: [Scopes.CLUSTERS],
+        filteredByToolSelection: true,
+      },
+    );
+
+    expect(text).toContain("## Unavailable in this session");
+    expect(text).toContain(
+      "Social channels not enabled on this API key's plan: Reddit, LinkedIn, Instagram, TikTok, Podcasts, YouTube",
+    );
+    expect(text).toContain(
+      "News/research capabilities not included on this API key's plan:",
+    );
+    expect(text).toContain("AI news summaries");
+    expect(text).toContain("https://www.perigon.io/account/billing");
+    expect(text).toContain("narrowed by a `?tools=` filter or profile");
+    expect(text).not.toContain("summarize_news");
+    expect(text).not.toContain("search_tiktok_posts");
   });
 });
 

@@ -16,6 +16,15 @@ import {
   describeDefaultCountry,
 } from "../utils/formatting";
 import { createErrorMessage } from "../utils/error-handling";
+import { RESULTS_TOOL_META } from "../../apps/results-viewer-html";
+import {
+  formatCompactNumber,
+  googleFaviconUrl,
+  optionalMediaLine,
+  resultsViewContent,
+  sanitizeImageUrl,
+  type ResultsViewItem,
+} from "../utils/results-view";
 
 /**
  * Schema for sources search arguments
@@ -143,6 +152,11 @@ export function searchSources(
       }
 
       const sources = result.results.map((source) => {
+        const logoUrl =
+          sanitizeImageUrl(source.logoSquare?.url) ??
+          sanitizeImageUrl(source.logoFavIcon?.url) ??
+          sanitizeImageUrl(source.logoLarge?.url);
+        const logoLine = optionalMediaLine("Logo URL", logoUrl);
         return `<source name="${source.name}">
 Domain: ${source.domain}
 Description: ${source.description ?? "N/A"}
@@ -158,8 +172,43 @@ Location: ${
                 .join(", ")
             : "N/A"
         }
-Top Topics: ${source.topTopics?.map((topic) => topic.name).join(", ") || "N/A"}
+Top Topics: ${source.topTopics?.map((topic) => topic.name).join(", ") || "N/A"}${logoLine ? `\n${logoLine}` : ""}
 </source>`;
+      });
+
+      const viewItems: ResultsViewItem[] = result.results.map((source) => {
+        const logoUrl =
+          sanitizeImageUrl(source.logoSquare?.url) ??
+          sanitizeImageUrl(source.logoFavIcon?.url) ??
+          sanitizeImageUrl(source.logoLarge?.url) ??
+          googleFaviconUrl(source.domain);
+        const locationStr = source.location
+          ? [source.location.city, source.location.state, source.location.country]
+              .filter(Boolean)
+              .join(", ")
+          : undefined;
+        return {
+          id: source.id ?? source.domain ?? undefined,
+          title: source.name ?? source.domain ?? "Unknown source",
+          subtitle: [source.domain, locationStr].filter(Boolean).join(" · ") || undefined,
+          description: source.description ?? undefined,
+          url: source.domain ? `https://${source.domain}` : undefined,
+          imageUrl: logoUrl,
+          imageShape: "logo",
+          badge: source.paywall ? "Paywall" : undefined,
+          metrics: [
+            ...(source.monthlyVisits != null
+              ? [{ label: "visits/mo", value: formatCompactNumber(source.monthlyVisits) }]
+              : []),
+            ...(source.avgMonthlyPosts != null
+              ? [{ label: "posts/mo", value: formatCompactNumber(source.avgMonthlyPosts) }]
+              : []),
+          ],
+          tags: source.topTopics
+            ?.map((topic) => topic.name)
+            .filter((name): name is string => Boolean(name))
+            .slice(0, 4),
+        };
       });
 
       let output = createPaginationHeader(
@@ -172,7 +221,17 @@ Top Topics: ${source.topTopics?.map((topic) => topic.name).join(", ") || "N/A"}
       output += sources.join("\n\n");
       output += "\n</sources>";
 
-      return toolResult(withDefaultCountryNote(output, defaultCountryApplied));
+      return toolResult(
+        withDefaultCountryNote(output, defaultCountryApplied),
+        resultsViewContent({
+          kind: "sources",
+          title: "News Sources",
+          total: result.numResults,
+          page,
+          size,
+          items: viewItems,
+        }),
+      );
     } catch (error) {
       console.error("Error searching sources:", error);
       return toolResult(
@@ -198,5 +257,6 @@ export const sourcesTool = {
     openWorldHint: true,
     destructiveHint: false,
   },
+  _meta: RESULTS_TOOL_META,
   createHandler: (perigon: Perigon) => searchSources(perigon),
 } satisfies ToolDefinition<typeof sourcesArgs>;

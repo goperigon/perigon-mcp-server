@@ -2,14 +2,16 @@ import { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { CONSTANTS } from "../types";
 
 /**
- * Create a tool result with text content
- * @param text The text content to return
- * @returns CallToolResult object
+ * Create a tool result with text content and optional structured content
+ * (consumed by programmatic MCP clients and MCP Apps / SEP-1865 UI viewers).
  */
-export function toolResult(text: string): CallToolResult {
-  return {
-    content: [{ type: "text", text }],
-  };
+export function toolResult(
+  text: string,
+  structuredContent?: Record<string, unknown>,
+): CallToolResult {
+  return structuredContent
+    ? { content: [{ type: "text", text }], structuredContent }
+    : { content: [{ type: "text", text }] };
 }
 
 /**

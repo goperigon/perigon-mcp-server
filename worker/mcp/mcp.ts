@@ -30,6 +30,12 @@ import {
   EXPORT_RESOURCE_URI,
   EXPORT_RESOURCE_CONTENT_META,
 } from "./apps/export-viewer-html";
+import {
+  RESULTS_VIEWER_HTML,
+  RESULTS_VIEWER_MIME_TYPE,
+  RESULTS_RESOURCE_URI,
+  RESULTS_RESOURCE_CONTENT_META,
+} from "./apps/results-viewer-html";
 import { SIGNAL_TOOL_DEFINITIONS } from "./tools/signals";
 import * as instructions from "./instructions";
 import { SignalToolDefinition } from "./tools/signals/types";
@@ -104,6 +110,13 @@ export class PerigonMCP extends McpAgent<Env, unknown, Props> {
           ...activeSocialTools,
           ...activeSignalTools,
         ]),
+        {
+          allowedSocialSources: socialSources ?? [],
+          scopes,
+          filteredByToolSelection: Boolean(
+            requestedTools && requestedTools.length > 0 && !explicitAllTools,
+          ),
+        },
       ),
     });
     this.registeredToolNames.clear();
@@ -126,6 +139,25 @@ export class PerigonMCP extends McpAgent<Env, unknown, Props> {
 
     this.registerReferenceResources(capabilityReport);
     registerResearchPrompts(this.server);
+
+    // Register the shared results viewer UI resource (MCP Apps / SEP-1865).
+    // Hosts that support MCP Apps render this HTML using each tool's
+    // `structuredContent.view` payload (entity images, thumbnails, logos, avatars).
+    this.server.registerResource(
+      "perigon-results-viewer",
+      RESULTS_RESOURCE_URI,
+      { mimeType: RESULTS_VIEWER_MIME_TYPE },
+      () => ({
+        contents: [
+          {
+            uri: RESULTS_RESOURCE_URI,
+            mimeType: RESULTS_VIEWER_MIME_TYPE,
+            text: RESULTS_VIEWER_HTML,
+            _meta: RESULTS_RESOURCE_CONTENT_META,
+          },
+        ],
+      }),
+    );
 
     // ── Signal Insights tools (always available) ──────────────────────────
     if (activeSignalTools.length === 0) return;

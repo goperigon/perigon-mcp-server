@@ -29,6 +29,7 @@ export function buildNewsToolRegisterConfig<T extends ToolInputSchema>(
       title: definition.title,
       ...definition.annotations,
     },
+    ...(definition._meta ? { _meta: definition._meta } : {}),
   };
 }
 

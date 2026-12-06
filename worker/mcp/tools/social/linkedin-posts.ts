@@ -11,6 +11,14 @@ import {
   SOCIAL_QUOTA_NOTE,
   truncateText,
 } from "./formatting";
+import { RESULTS_TOOL_META } from "../../apps/results-viewer-html";
+import {
+  formatCompactNumber,
+  optionalMediaLine,
+  resultsViewContent,
+  sanitizeImageUrl,
+  type ResultsViewItem,
+} from "../utils/results-view";
 
 const LINKEDIN_KEYWORD_MAX_OPERATORS = 5;
 const QUOTED_PHRASE = /"(?:[^"\\]|\\.)*"/g;
@@ -65,6 +73,10 @@ export const linkedInPostsArgs = z.object({
 
 function formatLinkedInPost(post: SocialLinkedInPost): string {
   const author = post.author;
+  const avatarLine = optionalMediaLine(
+    "Author Avatar URL",
+    author?.profilePictureUrl,
+  );
   return [
     `<linkedin_post urn="${post.urn}"${post.url ? ` url="${post.url}"` : ""}${post.postedAt ? ` posted_at="${post.postedAt}"` : ""}>`,
     ...(author
@@ -72,6 +84,7 @@ function formatLinkedInPost(post: SocialLinkedInPost): string {
           `Author: ${author.fullName ?? author.username ?? "N/A"}${author.type ? ` (${author.type})` : ""}${author.url ? ` ${author.url}` : ""}`,
         ]
       : []),
+    ...(avatarLine ? [avatarLine] : []),
     `Text: ${truncateText(post.text)}`,
     `Engagement: ${formatMetrics([
       ["reactions", post.reactions],
@@ -81,6 +94,30 @@ function formatLinkedInPost(post: SocialLinkedInPost): string {
     ...(post.reposted ? ["Repost: true"] : []),
     `</linkedin_post>`,
   ].join("\n");
+}
+
+function linkedInPostToViewItem(post: SocialLinkedInPost): ResultsViewItem {
+  const avatarUrl = sanitizeImageUrl(post.author?.profilePictureUrl);
+  return {
+    id: post.urn,
+    title: post.author?.fullName ?? post.author?.username ?? "LinkedIn post",
+    subtitle: post.author?.type ?? undefined,
+    description: post.text?.trim() || undefined,
+    url: post.url ?? post.author?.url ?? undefined,
+    imageUrl: avatarUrl,
+    avatarUrl,
+    imageShape: "avatar",
+    date: post.postedAt ?? undefined,
+    badge: "LinkedIn",
+    metrics: [
+      ...(post.reactions != null
+        ? [{ label: "reactions", value: formatCompactNumber(post.reactions) }]
+        : []),
+      ...(post.comments != null
+        ? [{ label: "comments", value: formatCompactNumber(post.comments) }]
+        : []),
+    ],
+  };
 }
 
 export function searchLinkedInPosts(
@@ -105,6 +142,11 @@ export function searchLinkedInPosts(
             ? `More results: call again with page=${result.nextPage} and identical other arguments.`
             : "No more results.",
         ].join("\n\n"),
+        resultsViewContent({
+          kind: "social",
+          title: "LinkedIn Posts",
+          items: result.results.map(linkedInPostToViewItem),
+        }),
       );
     } catch (error) {
       console.error("Error searching LinkedIn posts:", error);
@@ -126,5 +168,6 @@ export const linkedInPostsTool = {
     idempotentHint: false,
     openWorldHint: true,
   },
+  _meta: RESULTS_TOOL_META,
   createHandler: (perigon: Perigon) => searchLinkedInPosts(perigon),
 } satisfies ToolDefinition<typeof linkedInPostsArgs>;

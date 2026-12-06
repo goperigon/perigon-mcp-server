@@ -12,6 +12,14 @@ import {
   SOCIAL_QUOTA_NOTE,
   truncateText,
 } from "./formatting";
+import { RESULTS_TOOL_META } from "../../apps/results-viewer-html";
+import {
+  formatCompactNumber,
+  optionalMediaLine,
+  resultsViewContent,
+  sanitizeImageUrl,
+  type ResultsViewItem,
+} from "../utils/results-view";
 
 export const youtubeVideosArgs = z.object({
   query: z
@@ -89,6 +97,10 @@ function formatYoutubeVideo(video: SocialYoutubeVideo): string {
   if (video.description?.trim()) {
     lines.push(`Description: ${truncateText(video.description, 300)}`);
   }
+  const thumbnailLine = optionalMediaLine("Thumbnail URL", video.thumbnailUrl);
+  if (thumbnailLine) {
+    lines.push(thumbnailLine);
+  }
   lines.push(
     `Engagement: ${formatMetrics([
       ["views", video.viewCount],
@@ -97,6 +109,31 @@ function formatYoutubeVideo(video: SocialYoutubeVideo): string {
   );
   lines.push(`</youtube_video>`);
   return lines.join("\n");
+}
+
+function youtubeVideoToViewItem(video: SocialYoutubeVideo): ResultsViewItem {
+  const channelLabel =
+    video.channel?.name ??
+    (video.channel?.handle ? `@${video.channel.handle}` : undefined);
+  return {
+    id: video.id,
+    title: video.title ?? "Untitled video",
+    subtitle: channelLabel,
+    description: video.description?.trim() || undefined,
+    url: video.url,
+    imageUrl: sanitizeImageUrl(video.thumbnailUrl),
+    imageShape: "landscape",
+    date: video.publishedAt ?? undefined,
+    badge: video.isShort ? "YouTube Short" : "YouTube",
+    metrics: [
+      ...(video.viewCount != null
+        ? [{ label: "views", value: formatCompactNumber(video.viewCount) }]
+        : []),
+      ...(video.likeCount != null
+        ? [{ label: "likes", value: formatCompactNumber(video.likeCount) }]
+        : []),
+    ],
+  };
 }
 
 export function searchYoutubeVideos(
@@ -118,6 +155,11 @@ export function searchYoutubeVideos(
           ...result.results.map(formatYoutubeVideo),
           cursorFooter(result),
         ].join("\n\n"),
+        resultsViewContent({
+          kind: "social",
+          title: "YouTube Videos",
+          items: result.results.map(youtubeVideoToViewItem),
+        }),
       );
     } catch (error) {
       console.error("Error searching YouTube videos:", error);
@@ -139,6 +181,7 @@ export const youtubeVideosTool = {
     idempotentHint: false,
     openWorldHint: true,
   },
+  _meta: RESULTS_TOOL_META,
   createHandler: (perigon: Perigon) => searchYoutubeVideos(perigon),
 } satisfies ToolDefinition<typeof youtubeVideosArgs>;
 
@@ -185,6 +228,11 @@ export function getYoutubeChannelVideos(
           ...result.results.map(formatYoutubeVideo),
           cursorFooter(result),
         ].join("\n\n"),
+        resultsViewContent({
+          kind: "social",
+          title: "YouTube Channel Videos",
+          items: result.results.map(youtubeVideoToViewItem),
+        }),
       );
     } catch (error) {
       console.error("Error fetching YouTube channel videos:", error);
@@ -206,5 +254,6 @@ export const youtubeChannelVideosTool = {
     idempotentHint: false,
     openWorldHint: true,
   },
+  _meta: RESULTS_TOOL_META,
   createHandler: (perigon: Perigon) => getYoutubeChannelVideos(perigon),
 } satisfies ToolDefinition<typeof youtubeChannelVideosArgs>;

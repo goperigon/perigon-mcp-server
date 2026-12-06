@@ -49,6 +49,14 @@ function countParams(input: unknown): number {
 
 function formatOutput(output: unknown): string {
   if (typeof output === "string") return output;
+  if (
+    output &&
+    typeof output === "object" &&
+    "text" in output &&
+    typeof (output as { text?: unknown }).text === "string"
+  ) {
+    return (output as { text: string }).text;
+  }
   return JSON.stringify(output, null, 2);
 }
 

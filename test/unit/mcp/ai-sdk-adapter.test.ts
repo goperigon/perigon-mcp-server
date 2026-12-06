@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import {
   convertMCPResult,
+  convertMCPToolOutput,
   createAISDKTools,
 } from "../../../worker/mcp/ai-sdk-adapter";
 import { TOOL_DEFINITIONS } from "../../../worker/mcp/tools";
@@ -44,6 +45,44 @@ describe("convertMCPResult", () => {
         content: [{ type: "image", data: "..." }],
       } as any)
     ).toBe("No results");
+  });
+});
+
+describe("convertMCPToolOutput & toModelOutput", () => {
+  test("returns plain string when structuredContent.view is absent or empty", () => {
+    expect(
+      convertMCPToolOutput({
+        content: [{ type: "text", text: "plain" }],
+      } as any),
+    ).toBe("plain");
+
+    expect(
+      convertMCPToolOutput({
+        content: [{ type: "text", text: "empty view" }],
+        structuredContent: { view: { kind: "articles", title: "A", items: [] } },
+      } as any),
+    ).toBe("empty view");
+  });
+
+  test("preserves structuredContent.view alongside text for rich UI rendering", () => {
+    const view = {
+      kind: "companies" as const,
+      title: "Companies",
+      items: [{ title: "Acme", imageUrl: "https://cdn.example.com/acme.png", imageShape: "logo" as const }],
+    };
+    const out = convertMCPToolOutput({
+      content: [{ type: "text", text: "<company>Acme</company>" }],
+      structuredContent: { view },
+    } as any);
+
+    expect(out).toEqual({ text: "<company>Acme</company>", view });
+
+    const tools = createAISDKTools("fake-key", ["search_companies"]);
+    const modelOutput = tools.search_companies.toModelOutput(out);
+    expect(modelOutput).toEqual({
+      type: "text",
+      value: "<company>Acme</company>",
+    });
   });
 });
 

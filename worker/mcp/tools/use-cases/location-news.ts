@@ -5,6 +5,13 @@ import { ToolCallback, ToolDefinition } from "../types";
 import { toolResult } from "../utils/formatting";
 import { createErrorMessage } from "../utils/error-handling";
 import { parseLocation } from "../utils/location";
+import { RESULTS_TOOL_META } from "../../apps/results-viewer-html";
+import {
+  optionalMediaLine,
+  resultsViewContent,
+  sanitizeImageUrl,
+  type ResultsViewItem,
+} from "../utils/results-view";
 
 /**
  * Schema for location news search arguments
@@ -96,15 +103,28 @@ export function getLocationNews(
         const journalistIds =
           article.journalists?.map((journalist) => journalist.id).join(", ") ??
           "";
+        const imageLine = optionalMediaLine("Image URL", article.imageUrl);
 
         return `<article id="${article.articleId}" title="${article.title}">
+URL: ${article.url}
 Content: ${article.summary || article.content}
 Pub Date: ${article.pubDate} (UTC)
-Source: ${article.source?.domain}
+Source: ${article.source?.domain}${imageLine ? `\n${imageLine}` : ""}
 Story Id: ${article.clusterId}
 Journalist Ids: ${journalistIds}
 </article>`;
       });
+
+      const viewItems: ResultsViewItem[] = newsResult.articles.map((article) => ({
+        id: article.articleId ?? undefined,
+        title: article.title ?? "Untitled article",
+        subtitle: article.source?.domain ?? undefined,
+        description: article.summary ?? article.description ?? undefined,
+        url: article.url ?? undefined,
+        imageUrl: sanitizeImageUrl(article.imageUrl),
+        imageShape: "landscape",
+        date: article.pubDate ?? undefined,
+      }));
 
       const detectedType = searchParams.city
         ? "city"
@@ -120,7 +140,15 @@ Journalist Ids: ${journalistIds}
       output += articles.join("\n\n");
       output += "\n</articles>";
 
-      return toolResult(output);
+      return toolResult(
+        output,
+        resultsViewContent({
+          kind: "articles",
+          title: `News: ${location}`,
+          total: newsResult.numResults,
+          items: viewItems,
+        }),
+      );
     } catch (error) {
       console.error("Error getting location news:", error);
       return toolResult(
@@ -144,5 +172,6 @@ export const locationNewsTool = {
     openWorldHint: true,
     destructiveHint: false,
   },
+  _meta: RESULTS_TOOL_META,
   createHandler: (perigon: Perigon) => getLocationNews(perigon),
 } satisfies ToolDefinition<typeof locationNewsArgs>;
