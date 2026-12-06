@@ -1,0 +1,22 @@
+---
+description: Batch follow-up commits and conditionally trigger @greptileai re-reviews after addressing Greptile feedback
+globs:
+alwaysApply: false
+---
+
+# Greptile PR Review Cost & Re-Review Protocol
+
+This repository uses Greptile with `autoReview: ["open"]` (initial review on PR open or Draft → Ready for review, no automatic re-reviews on `push`/`rebase`).
+
+## Opening PRs
+
+- Open work-in-progress PRs as **Draft** until local checks pass.
+- Mark the PR **Ready for review** once ready; Greptile will automatically run its initial review and populate the `## Summary` block used for release notes.
+
+## Pushing Follow-Up Fixes
+
+1. **Batch fixes into a single push:** Address all round-1 review feedback, run formatting/checks locally, and push once.
+2. **Decide whether to trigger a `@greptileai` re-review:**
+   - **Comment `@greptileai` once** (`gh pr comment <pr> --body "@greptileai"`) **only** when the push changed real application logic, API contracts, auth/permissions, data queries, state/routing behavior, or addressed substantive Greptile findings.
+   - **Skip tagging `@greptileai`** when the push only contains formatting, lint or narrow type tweaks, lockfile/snapshot updates, docs/copy edits, rebases or merges from the base branch, or trivial one-line fixes.
+3. **Never double-trigger:** Do not post another `@greptileai` comment while a Greptile check run is already in progress.
