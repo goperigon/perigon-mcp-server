@@ -48,3 +48,7 @@ DO NOT needlessly build the app for no reason
 6. State every field the Perigon API requires in the tool or parameter description; agents cannot see backend validators.
 7. Update `skills/`, `marketplace/perigon/skills/`, and `raycast/skills/` if the tool changes a workflow.
 8. Outside this repo: update the public docs pages (perigon.io/docs/api/mcp, perigon.io/docs/signals/mcp) and `marketplace/ANNOTATION-REVIEW-NOTES.txt`, and bump `server.json` `version` if the registry listing changes.
+
+## PR Reviews (Greptile)
+
+Follow `.cursor/rules/greptile-pr-reviews.mdc`: open WIP PRs as Draft, batch round-1 fixes into a single push after checks pass, and only comment `@greptileai` when follow-up pushes change substantive logic.
