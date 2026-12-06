@@ -2,15 +2,18 @@ import React from "react";
 import ReactMarkdown from "react-markdown";
 
 function SafeMarkdownImage({ src, alt }: { src?: string; alt?: string }) {
-  const [failed, setFailed] = React.useState(false);
-  if (!src || !/^https?:\/\//i.test(src.trim()) || failed) return null;
+  const [failedSrc, setFailedSrc] = React.useState<string | null>(null);
+  const trimmed = src?.trim();
+  if (!trimmed || !/^https?:\/\//i.test(trimmed) || failedSrc === trimmed) {
+    return null;
+  }
   return (
     <img
-      src={src.trim()}
+      src={trimmed}
       alt={alt ?? ""}
       loading="lazy"
       referrerPolicy="no-referrer"
-      onError={() => setFailed(true)}
+      onError={() => setFailedSrc(trimmed)}
       className="my-2 max-h-64 max-w-full rounded-lg border border-border object-cover"
     />
   );

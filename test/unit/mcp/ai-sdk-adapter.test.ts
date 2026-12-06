@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
+import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import {
   convertMCPResult,
   convertMCPToolOutput,
@@ -30,20 +31,22 @@ describe("convertMCPResult", () => {
     expect(
       convertMCPResult({
         content: [{ type: "text", text: "hello" }],
-      } as any)
+      } satisfies CallToolResult)
     ).toBe("hello");
   });
 
   test('returns "No results" for empty content', () => {
-    expect(convertMCPResult({ content: [] } as any)).toBe("No results");
-    expect(convertMCPResult({ content: undefined } as any)).toBe("No results");
+    expect(convertMCPResult({ content: [] } satisfies CallToolResult)).toBe("No results");
+    expect(
+      convertMCPResult({ content: undefined } as unknown as CallToolResult)
+    ).toBe("No results");
   });
 
   test('returns "No results" for non-text content', () => {
     expect(
       convertMCPResult({
-        content: [{ type: "image", data: "..." }],
-      } as any)
+        content: [{ type: "image", data: "...", mimeType: "image/png" }],
+      } satisfies CallToolResult)
     ).toBe("No results");
   });
 });
@@ -53,14 +56,14 @@ describe("convertMCPToolOutput & toModelOutput", () => {
     expect(
       convertMCPToolOutput({
         content: [{ type: "text", text: "plain" }],
-      } as any),
+      } satisfies CallToolResult),
     ).toBe("plain");
 
     expect(
       convertMCPToolOutput({
         content: [{ type: "text", text: "empty view" }],
         structuredContent: { view: { kind: "articles", title: "A", items: [] } },
-      } as any),
+      } satisfies CallToolResult),
     ).toBe("empty view");
   });
 
@@ -73,7 +76,7 @@ describe("convertMCPToolOutput & toModelOutput", () => {
     const out = convertMCPToolOutput({
       content: [{ type: "text", text: "<company>Acme</company>" }],
       structuredContent: { view },
-    } as any);
+    } satisfies CallToolResult);
 
     expect(out).toEqual({ text: "<company>Acme</company>", view });
 

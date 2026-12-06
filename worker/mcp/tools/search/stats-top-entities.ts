@@ -271,7 +271,6 @@ export function getTopEntities(
         resultsViewContent({
           kind: "leaderboard",
           title: "Top Mentioned Entities",
-          total: result.totalArticles,
           items: viewItems,
         }),
       );
