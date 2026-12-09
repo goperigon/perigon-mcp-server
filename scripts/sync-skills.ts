@@ -1,8 +1,9 @@
 #!/usr/bin/env bun
 /**
- * Generates `worker/mcp/generated-knowledge.ts` and all 6 MCP skill documents
+ * Generates `worker/mcp/generated-knowledge.ts` and all 8 MCP skill documents
  * from a local checkout of `perigon-agent-knowledge` so `worker/mcp/`,
- * `skills/`, `marketplace/perigon/skills/`, and `raycast/skills/` stay in sync
+ * `skills/`, `marketplace/perigon/skills/`, `raycast/skills/`, and
+ * `antigravity/perigon/skills/` stay in sync
  * without requiring private-repo SSH access during Docker, Cloudflare Workers,
  * or fork-PR builds.
  *
@@ -32,6 +33,10 @@ export const GENERATED_SKILL_TARGETS: ReadonlyArray<{
     relPath: "raycast/skills/perigon-news-research/SKILL.md",
     kind: "news-research",
   },
+  {
+    relPath: "antigravity/perigon/skills/perigon-news-research/SKILL.md",
+    kind: "news-research",
+  },
   { relPath: "skills/monitor-insights/SKILL.md", kind: "monitor-insights" },
   {
     relPath: "marketplace/perigon/skills/perigon-monitor-insights/SKILL.md",
@@ -39,6 +44,10 @@ export const GENERATED_SKILL_TARGETS: ReadonlyArray<{
   },
   {
     relPath: "raycast/skills/perigon-monitor-insights/SKILL.md",
+    kind: "monitor-insights",
+  },
+  {
+    relPath: "antigravity/perigon/skills/perigon-monitor-insights/SKILL.md",
     kind: "monitor-insights",
   },
 ];

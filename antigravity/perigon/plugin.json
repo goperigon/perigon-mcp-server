@@ -1,0 +1,21 @@
+{
+  "name": "perigon",
+  "displayName": "Perigon",
+  "version": "0.2.0",
+  "description": "Search global news and social posts, research entities and journalists, create news monitors, and analyze coverage trends with Perigon.",
+  "logo": "assets/icon.png",
+  "author": {
+    "name": "Perigon",
+    "url": "https://perigon.io"
+  },
+  "homepage": "https://perigon.io/docs/api/mcp",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/goperigon/perigon-mcp-server"
+  },
+  "suggestedPrompts": [
+    "Find the most-covered AI news stories this week across multiple publishers, then rank their journalists and sources.",
+    "Compare recent news about AI agents with public discussion on X and Reddit. Cite sources and separate findings.",
+    "List my active monitors and explain what the first one tracks without changing anything."
+  ]
+}
