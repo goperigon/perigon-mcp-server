@@ -19,6 +19,4 @@ Fetch evidence before rendering. `render_research_view` is included in the resea
 
 For article timeline cards, use the returned publisher in group and the returned article imageUrl for the thumbnail. Omit missing images; never invent image URLs.
 
-For article timeline cards, use the returned publisher in group and the returned article imageUrl for the thumbnail. Omit missing images; never invent image URLs.
-
 Story cards: pass the returned story imageUrl, title in label, summary in detail, and a verified story or supporting article link in url. Use value only for a returned count with the correct metric label; do not invent source totals or trend sparklines.
