@@ -336,6 +336,21 @@
         overflow: hidden;
         overflow-wrap: anywhere;
       }
+      .preview-text.expanded {
+        display: block;
+        -webkit-line-clamp: unset;
+        line-clamp: unset;
+        overflow: visible;
+      }
+      .preview-wrap {
+        margin: 8px 0 0;
+      }
+      .preview-toggle {
+        margin-top: 6px;
+        padding: 4px 10px;
+        font-size: 12px;
+        border-radius: 999px;
+      }
       .article-summary {
         font-size: 13px;
         line-height: 1.5;
@@ -666,6 +681,28 @@
         if (r.sentiment !== undefined)
           parent.append(node("p", "Sentiment: " + r.sentiment));
         if (r.url) link(parent, r.url);
+      }
+      function metricUnit(metric) {
+        return metric.replace(/^Matching articles$/, "matching articles");
+      }
+      function appendDetailPreview(parent, text, extraClass = "") {
+        const cls = ("preview-text" + (extraClass ? " " + extraClass : "")).trim();
+        const paragraph = node("p", text, cls);
+        if (text.length <= 160) {
+          parent.append(paragraph);
+          return;
+        }
+        const wrap = node("div", undefined, "preview-wrap");
+        const toggle = node("button", "Read more", "preview-toggle");
+        toggle.type = "button";
+        toggle.setAttribute("aria-expanded", "false");
+        toggle.onclick = () => {
+          const expanded = paragraph.classList.toggle("expanded");
+          toggle.textContent = expanded ? "Show less" : "Read more";
+          toggle.setAttribute("aria-expanded", String(expanded));
+        };
+        wrap.append(paragraph, toggle);
+        parent.append(wrap);
       }
       // Sandbox country outlines, projected with D3 geoNaturalEarth1 and TopoJSON.
       // Preprojected SVG preserves antimeridian clipping without runtime dependencies.
@@ -1598,7 +1635,87 @@
           ),
         );
       }
-      function sentimentChart(rows, group) {
+      function trendsTable(rows, group, metric) {
+        const dated = rows
+          .filter((r) => r.date && Number.isFinite(Date.parse(r.date)))
+          .sort((a, b) => Date.parse(a.date) - Date.parse(b.date));
+        if (!dated.length) return;
+        const hasValue = dated.some((r) => r.value !== undefined);
+        const hasSentiment = dated.some((r) => r.sentiment !== undefined);
+        const hasCounts = dated.some(
+          (r) =>
+            r.sentimentCounts &&
+            ["positive", "neutral", "negative", "unclassified"].every(
+              (key) =>
+                Number.isInteger(r.sentimentCounts[key]) &&
+                r.sentimentCounts[key] >= 0,
+            ),
+        );
+        if (!hasValue && !hasSentiment && !hasCounts) return;
+        const panel = node("section");
+        panel.append(node("h2", group + " · Supplied measurements"));
+        const table = node("table");
+        const head = node("tr");
+        head.append(node("th", "Date"));
+        if (hasValue) head.append(node("th", metric));
+        if (hasSentiment) head.append(node("th", "Sentiment"));
+        if (hasCounts) {
+          for (const key of ["positive", "neutral", "negative", "unclassified"]) {
+            head.append(
+              node("th", key[0].toUpperCase() + key.slice(1)),
+            );
+          }
+        }
+        const thead = node("thead");
+        thead.append(head);
+        const tbody = node("tbody");
+        for (const row of dated) {
+          const tr = node("tr");
+          tr.append(
+            node(
+              "td",
+              new Date(row.date).toLocaleDateString(undefined, {
+                timeZone: "UTC",
+                month: "short",
+                day: "numeric",
+                year: "numeric",
+              }),
+            ),
+          );
+          if (hasValue)
+            tr.append(
+              node(
+                "td",
+                row.value === undefined ? "—" : row.value.toLocaleString(),
+              ),
+            );
+          if (hasSentiment)
+            tr.append(
+              node(
+                "td",
+                row.sentiment === undefined ? "—" : String(row.sentiment),
+              ),
+            );
+          if (hasCounts) {
+            const counts = row.sentimentCounts;
+            for (const key of ["positive", "neutral", "negative", "unclassified"]) {
+              tr.append(
+                node(
+                  "td",
+                  counts && Number.isInteger(counts[key])
+                    ? counts[key].toLocaleString()
+                    : "—",
+                ),
+              );
+            }
+          }
+          tbody.append(tr);
+        }
+        table.append(thead, tbody);
+        panel.append(table);
+        $("results").append(panel);
+      }
+      function sentimentChart(rows, group, metric) {
         const keys = ["positive", "neutral", "negative"];
         const colors = ["#36a879", "#9299a2", "#df6868"];
         const validCounts = (row) =>
@@ -1665,7 +1782,8 @@
               const share = total ? 100*counts[key]/total : 0;
               const segmentWidth = chartWidth*share/100;
               if (segmentWidth > 0) {
-                const label = date+" · "+key+": "+counts[key]+" articles ("+share.toFixed(1)+"% of classified)";
+                const unit = metricUnit(metric);
+                const label = date+" · "+key+": "+counts[key]+" "+unit+" ("+share.toFixed(1)+"% of classified)";
                 const bar = svgNode("rect", {x,y,width:segmentWidth,height:30,fill:colors[k],tabindex:0,"aria-label":label});
                 bar.append(svgNode("title",{},label)); svg.append(bar);
               }
@@ -1680,7 +1798,9 @@
           plot,
           node(
             "p",
-            "Share of classified articles. Unclassified articles excluded." +
+            "Share of classified " +
+              metricUnit(metric) +
+              ". Unclassified excluded." +
               (buckets.length < rows.length
                 ? " Some supplied rows lack category counts and are omitted from this chart."
                 : ""),
@@ -1703,9 +1823,9 @@
         const order = sortOrder;
         if (order === "label")
           rows.sort((a, b) => a.label.localeCompare(b.label));
-        if (order === "value")
+        else if (order === "value")
           rows.sort((a, b) => (b.value ?? -1) - (a.value ?? -1));
-        if (order === "date" || dataset.view === "timeline")
+        else if (order === "date")
           rows.sort(
             (a, b) => Date.parse(b.date || 0) - Date.parse(a.date || 0),
           );
@@ -1729,7 +1849,9 @@
           return;
         }
         if (dataset.view === "geography") {
-          rows.sort((a, b) => (b.value || 0) - (a.value || 0));
+          if (order === "original" || order === "value") {
+            rows.sort((a, b) => (b.value || 0) - (a.value || 0));
+          }
           geography(rows);
         }
         if (dataset.view === "timeline") {
@@ -1760,11 +1882,36 @@
         }
         if (dataset.view === "trends") {
           const groups = [...new Set(rows.map((r) => r.group || "Coverage"))];
+          const metric = metricUnit(dataset.metric);
           for (const group of groups) {
             const subset = rows.filter(
               (r) => (r.group || "Coverage") === group,
             );
-            sentimentChart(subset, group);
+            const volumeRows = subset.filter(
+              (r) =>
+                r.date &&
+                Number.isFinite(Date.parse(r.date)) &&
+                r.value !== undefined,
+            );
+            if (volumeRows.length) {
+              chart(volumeRows, "value", "var(--accent)", group + " · " + metric);
+            }
+            const scoreRows = subset.filter(
+              (r) =>
+                r.date &&
+                Number.isFinite(Date.parse(r.date)) &&
+                r.sentiment !== undefined,
+            );
+            if (scoreRows.length) {
+              chart(
+                scoreRows,
+                "sentiment",
+                "#227c9d",
+                group + " · Sentiment score",
+              );
+            }
+            trendsTable(subset, group, metric);
+            sentimentChart(subset, group, dataset.metric);
           }
         }
         if (dataset.view === "journalists") {
@@ -1803,7 +1950,7 @@
             if (row.group) identity.append(node("p", row.group, "meta"));
             heading.append(avatar, identity);
             card.append(heading);
-            if (row.detail) card.append(node("p", row.detail, "preview-text"));
+            if (row.detail) appendDetailPreview(card, row.detail);
             if (row.value !== undefined)
               card.append(
                 node(
@@ -1908,7 +2055,7 @@
               copy.append(activity);
             }
             if (row.detail)
-              copy.append(node("p", row.detail, "article-summary preview-text"));
+              appendDetailPreview(copy, row.detail, "article-summary");
             if (row.value !== undefined)
               copy.append(
                 node(
@@ -1976,7 +2123,7 @@
               }
             } catch {}
             body.append(heading);
-            if (r.detail) body.append(node("p", r.detail, "preview-text"));
+            if (r.detail) appendDetailPreview(body, r.detail);
             const footer = node("div", undefined, "story-footer");
             if (r.value !== undefined)
               footer.append(
@@ -2007,7 +2154,7 @@
               heading.append(
                 node(
                   "span",
-                  `${r.value.toLocaleString()} ${dataset.view === "share_of_voice" ? "articles · " + share.toFixed(1) + "%" : ""}`,
+                  `${r.value.toLocaleString()} ${dataset.view === "share_of_voice" ? metricUnit(dataset.metric) + " · " + share.toFixed(1) + "%" : ""}`,
                   "value",
                 ),
               );
@@ -2075,11 +2222,13 @@
           if (document.body.hidden) {
             dataset = null;
             $("results").replaceChildren();
+            $("context").hidden = true;
             return;
           }
           if (m.params?.isError || !valid(data)) {
             dataset = null;
             $("results").replaceChildren();
+            $("context").hidden = true;
             $("status").textContent =
               "Unable to display these results. See the conversation for details.";
             return;
@@ -2087,6 +2236,7 @@
           dataset = data;
           $("title").textContent = data.title;
           $("context").textContent = data.context;
+          $("context").hidden = false;
           $("filter").value = "";
           render();
         }

@@ -35,6 +35,30 @@ export const listMonitorsArgs = monitorPaginationArgs.extend({
   sortBy: z.enum(["createdAt", "updatedAt"]).default("createdAt")
 });
 
+const MONITOR_ACTIVITY_TIMEOUT_MS = 4_000;
+
+async function withActivityTimeout<T>(
+  promise: Promise<T>,
+  ms: number,
+): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(
+      () => reject(new Error("Activity lookup timed out")),
+      ms,
+    );
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error) => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
+}
+
 async function monitorRow(perigon: Perigon, monitor: MonitorDto) {
   const uuid = encodeURIComponent(monitor.uuid);
   const row = {
@@ -55,7 +79,34 @@ async function monitorRow(perigon: Perigon, monitor: MonitorDto) {
     return text.length > 300 ? text.slice(0, 299) + "…" : text;
   };
   try {
-    if (monitor.classificationType === "TOPIC") {
+    return await withActivityTimeout(
+      monitorRowActivity(perigon, monitor, row, latest, snippet),
+      MONITOR_ACTIVITY_TIMEOUT_MS,
+    );
+  } catch {
+    return { ...row, detail: "Latest activity unavailable." };
+  }
+}
+
+async function monitorRowActivity(
+  perigon: Perigon,
+  monitor: MonitorDto,
+  row: {
+    label: string;
+    group: string | undefined;
+    imageUrl: string;
+    url: string;
+    updatedAt: string;
+  },
+  latest: {
+    page: 0;
+    size: 1;
+    sortBy: "createdAt";
+    sortOrder: "desc";
+  },
+  snippet: (value: string) => string,
+) {
+  if (monitor.classificationType === "TOPIC") {
       const { data: [briefing] } = await perigon.getMonitorNewsletters(
         monitor.uuid,
         latest,
@@ -82,9 +133,6 @@ async function monitorRow(perigon: Perigon, monitor: MonitorDto) {
     if (summary)
       return { ...row, activity: "Latest summary", detail: snippet(summary.text), date: summary.createdAt };
     return { ...row, detail: "No activity yet." };
-  } catch {
-    return { ...row, detail: "Latest activity unavailable." };
-  }
 }
 
 export function listMonitors(perigon: Perigon): ToolCallback<typeof listMonitorsArgs> {
@@ -108,7 +156,11 @@ export function listMonitors(perigon: Perigon): ToolCallback<typeof listMonitors
             ? "No active monitors on this page."
             : "No active monitors found.";
         const activity = rows.map((row) =>
-          `${row.label}: ${"activity" in row ? `${row.activity} (${row.date}): ` : ""}${row.detail}`,
+          `${row.label}: ${
+            "activity" in row && "date" in row
+              ? `${row.activity} (${row.date}): `
+              : ""
+          }${row.detail}`,
         );
         return toolResult([text, ...activity].join("\n"), {
           view: "monitors",
