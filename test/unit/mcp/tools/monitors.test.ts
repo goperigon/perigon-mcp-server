@@ -35,6 +35,10 @@ import {
   getMonitorNewslettersArgs
 } from "../../../../worker/mcp/tools/monitors/get-monitor-newsletters";
 import {
+  listMonitors,
+  listMonitorsArgs,
+} from "../../../../worker/mcp/tools/monitors/list-monitors";
+import {
   installFetchMock,
   jsonResponse,
   restoreFetch,
@@ -98,6 +102,66 @@ const topicSchedule = {
 
 afterEach(() => {
   restoreFetch();
+});
+
+describe("listMonitors", () => {
+  test("hydrates active cards with the latest output and preserves metadata on partial failure", async () => {
+    const updatedAt = "2026-01-02T00:00:00Z";
+    const createdAt = "2026-01-03T00:00:00Z";
+    const active = { ...monitorDto, status: "ACTIVE", updatedAt };
+    const topic = { ...active, uuid: "topic", classificationType: "TOPIC" };
+    const mentions = { ...active, uuid: "mentions", classificationType: "MENTIONS" };
+    installFetchMock((input) => {
+      const url = new URL(urlOf(input));
+      if (url.pathname === "/v1/api/monitors") {
+        expect(url.searchParams.get("status")).toBe("ACTIVE");
+        return jsonResponse({ total: 3, data: [active, topic, mentions] });
+      }
+      expect(url.searchParams.get("size")).toBe("1");
+      expect(url.searchParams.get("sortBy")).toBe("createdAt");
+      expect(url.searchParams.get("sortOrder")).toBe("desc");
+      if (url.pathname.endsWith(`/${MONITOR_UUID}/events`))
+        return jsonResponse({ data: [{ createdAt, summary: "Latest match" }] });
+      if (url.pathname.endsWith("/topic/newsletters"))
+        return jsonResponse({ data: [{ createdAt, title: "Latest digest" }] });
+      if (url.pathname.endsWith("/mentions/events"))
+        return jsonResponse({ data: [] });
+      expect(url.pathname).toEndWith("/mentions/summary");
+      throw new Error("Output unavailable");
+    });
+    const result = await listMonitors(new Perigon("test-key", undefined, emptyMcpTelemetryHeaders))(
+      listMonitorsArgs.parse({ status: ["ACTIVE"] }),
+    );
+    expect(result.structuredContent).toMatchObject({
+      view: "monitors",
+      rows: [
+        {
+          imageUrl: `https://images.perigon.io/${MONITOR_UUID}`,
+          url: `https://perigon.io/monitors/${MONITOR_UUID}`,
+          activity: "Latest event",
+          detail: "Latest match",
+          date: createdAt,
+          updatedAt,
+        },
+        { activity: "Latest briefing", detail: "Latest digest", date: createdAt, updatedAt },
+        { detail: "Latest activity unavailable.", updatedAt },
+      ],
+    });
+    expect(text(result)).toContain("Latest digest");
+  });
+
+  test("preserves ordinary listings and returns a renderable empty active page", async () => {
+    const perigon = new Perigon("test-key", undefined, emptyMcpTelemetryHeaders);
+    const requests = captureRequests({ total: 1, data: [monitorDto] });
+    const ordinary = await listMonitors(perigon)(listMonitorsArgs.parse({}));
+    expect(ordinary.structuredContent).toBeUndefined();
+    expect(text(ordinary)).toContain("Status: DRAFT");
+    expect(requests).toHaveLength(1);
+
+    captureRequests({ total: 0, data: [] });
+    const empty = await listMonitors(perigon)(listMonitorsArgs.parse({ status: ["ACTIVE"] }));
+    expect(empty.structuredContent).toMatchObject({ view: "monitors", rows: [] });
+  });
 });
 
 describe("createMonitor", () => {

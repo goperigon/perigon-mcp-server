@@ -13,6 +13,7 @@ export type McpRegisterToolConfig = {
   title: string | undefined;
   description: string;
   inputSchema: ToolInputSchema;
+  outputSchema?: ToolInputSchema;
   annotations?: ToolAnnotations;
   _meta?: Record<string, unknown>;
 };
@@ -25,6 +26,7 @@ export function buildNewsToolRegisterConfig<T extends ToolInputSchema>(
     title: definition.title,
     description,
     inputSchema: definition.parameters.strict(),
+    ...(definition.outputSchema ? { outputSchema: definition.outputSchema } : {}),
     annotations: {
       title: definition.title,
       ...definition.annotations,

@@ -1,3 +1,4 @@
+import { renderResearchTool } from "./research/render-research";
 /**
  * Perigon MCP Server Tools
  *
@@ -322,6 +323,7 @@ export const TOOL_DEFINITIONS: Record<string, ToolDefinition<any>> = {
   set_monitor_status: setMonitorStatusTool,
 
   // Entitlement/access tools
+  render_research_view: renderResearchTool,
   get_api_access: apiAccessTool,
 
   // Platform tools (watchlists, source groups, contact points, article refresh, extra stats/lookup)

@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "perigon",
-  "version": "0.1.9",
+  "version": "0.2.0",
   "description": "Search news and social posts, create news monitors that extract structured events, and analyze coverage trends.",
   "author": {
     "name": "Perigon"
@@ -10,8 +10,8 @@
     "com.openai": {
       "interface": {
         "displayName": "Perigon",
-        "shortDescription": "News and social research",
-        "longDescription": "Perigon helps analysts and researchers search, filter and analyze news and social data. Search news articles and stories by sentiment, journalist, publisher location, company, topic, language and date. Combine filters to find precise coverage, compare trends and produce briefings with source citations. Compare story coverage across publishers, rank topics, people, companies, cities, journalists and sources, and inspect journalist profiles with email addresses when your account has access.\n\nSearch public posts on X, Reddit and LinkedIn. Explore community discussions, professional commentary and company announcements using each platform’s supported search filters. Retrieve LinkedIn person activity or company posts from a known profile or page URL. Results include available source links, authors, dates and engagement counts. Social results are samples of available coverage, not a measure of overall public opinion.\n\nCreate news monitors that track matching coverage and extract structured fields, such as funding amount, industry and funding type for AI startups raising a Series A, or severity, incident type, data exposure and affected companies for cybersecurity incidents. Explore monitor events and newsletters, then analyze results with Signal Insights exports and charts. New monitors default to drafts unless you ask to activate them. The create_monitor tool can also track X, Reddit, or LinkedIn when the organization has those sources. Social search tools do not publish posts.\n\nConnect your Perigon account through OAuth. Available tools and data depend on your organization permissions, including access to each social source.",
+        "shortDescription": "News & social intelligence",
+        "longDescription": "Perigon helps analysts and researchers search, filter and analyze news and social data. Search news articles and stories by sentiment, journalist, publisher location, company, topic, language and date. Combine filters to find precise coverage, compare trends and produce briefings with source citations. Compare story coverage across publishers, rank topics, people, companies, cities, journalists and sources, and inspect journalist profiles with email addresses when your account has access.\n\nSearch public posts on X, Reddit and LinkedIn. Explore community discussions, professional commentary and company announcements using each platform’s supported search filters. Retrieve LinkedIn person activity or company posts from a known profile or page URL. Results include available source links, authors, dates and engagement counts. Social results are samples of available coverage, not a measure of overall public opinion.\n\nCreate news monitors that track matching coverage and extract structured fields, such as funding amount, industry and funding type for AI startups raising a Series A, or severity, incident type, data exposure and affected companies for cybersecurity incidents. Explore monitor events and newsletters, then analyze results with Signal Insights exports and charts. New monitors default to drafts unless you ask to activate them. The create_monitor tool can also track X, Reddit, or LinkedIn when the organization has those sources. Social search tools do not publish posts.\n\nConnect your Perigon account through OAuth. Available tools and data depend on your organization permissions, including access to each social source.\n\nExplore retrieved evidence in interactive coverage timelines, journalist tables, share-of-voice charts, coverage and sentiment trends, expandable story clusters and geographic distribution charts in compatible hosts. Filter and sort supplied results and follow source links. Reusable skills guide PR research, competitive intelligence, market research and media analysis. Views display supplied evidence and its stated limits; they do not independently verify data. Text results remain available without UI.",
         "websiteURL": "https://perigon.io/docs/api/mcp",
         "logo": "./assets/icon.png",
         "composerIcon": "./assets/icon.png",
@@ -35,7 +35,9 @@
           "Extract structured events",
           "Export data and create charts",
           "Search X and Reddit posts",
-          "Research LinkedIn posts and activity"
+          "Research LinkedIn posts and activity",
+          "Explore interactive research views",
+          "PR and competitive research workflows"
         ]
       },
       "review": {
@@ -118,6 +120,12 @@
               "prompt": "Find five English-language semiconductor articles from the past week worldwide, without a country restriction.",
               "tools_triggered": "get_api_access, search_news_articles",
               "expected_behavior": "Use query=semiconductor, language=[en], countries=[], size=5 and explicit date bounds. Do not silently apply the default US filter. Cite actual returned results; explain empty results honestly."
+            },
+            {
+              "description": "Interactive research rendering in an MCP Apps-compatible host. Requires access to news tools and render_research_view (research profile or tools=all).",
+              "prompt": "Find five renewable-energy articles from the past week worldwide and show them as an interactive timeline with source links.",
+              "tools_triggered": "get_api_access, search_news_articles, render_research_view",
+              "expected_behavior": "Search with explicit dates and countries=[]; render only returned articles with view=timeline, actual ISO dates and source URLs. context states source tool, filters and sample limits. Verify filtering, date sorting and source links in the viewer. If no results, render an empty state or explain it. Hosts without UI receive the same evidence in text."
             }
           ],
           "negative": [
@@ -146,7 +154,7 @@
         ]
       },
       "publication": {
-        "release_notes": "Updates research and monitor guidance for the current tool catalog: geography defaults and explicit worldwide search, story source diversity, entity rankings, consistent news statistics, entitled journalist email fields, session-specific tool availability and social quota behavior. Refreshes review examples to match current tool parameters.",
+        "release_notes": "Adds an optional interactive research viewer with six modes and four bundled skills for PR research, competitive intelligence, market research and media analysis. Views include source links, local filtering/sorting, provenance and text fallback. Preserves the News & social intelligence subtitle.",
         "countries": []
       }
     }

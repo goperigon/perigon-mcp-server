@@ -1,3 +1,8 @@
+import {
+  RESEARCH_VIEWER_HTML,
+  RESEARCH_RESOURCE_URI,
+  RESEARCH_RESOURCE_CONTENT_META,
+} from "./apps/research-viewer-html";
 import { McpAgent } from "agents/mcp";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { Scopes, SocialSource } from "../types/types";
@@ -159,7 +164,28 @@ export class PerigonMCP extends McpAgent<Env, unknown, Props> {
       }),
     );
 
-    // ── Signal Insights tools (always available) ──────────────────────────
+    if (
+      this.registeredToolNames.has("render_research_view") ||
+      this.registeredToolNames.has("list_monitors")
+    ) {
+      this.server.registerResource(
+        "perigon-research",
+        RESEARCH_RESOURCE_URI,
+        { mimeType: "text/html;profile=mcp-app" },
+        () => ({
+          contents: [
+            {
+              uri: RESEARCH_RESOURCE_URI,
+              mimeType: "text/html;profile=mcp-app",
+              text: RESEARCH_VIEWER_HTML,
+              _meta: RESEARCH_RESOURCE_CONTENT_META,
+            },
+          ],
+        }),
+      );
+    }
+
+    // ── Signal Insights tools ────────────────────────────────────────────
     if (activeSignalTools.length === 0) return;
 
     // Register the chart viewer UI resource (MCP Apps / SEP-1865).

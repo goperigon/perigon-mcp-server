@@ -32,6 +32,7 @@ const EXPECTED_TOOL_NAMES = [
   "get_company_news",
   "get_person_news",
   "get_location_news",
+  "render_research_view",
   // Monitor tools
   "list_monitors",
   "get_monitor",
@@ -77,7 +78,6 @@ describe("TOOL_DEFINITIONS", () => {
     const actual = Object.keys(TOOL_DEFINITIONS).sort();
     const expected = [...EXPECTED_TOOL_NAMES].sort();
     expect(actual).toEqual(expected);
-    expect(actual.length).toBe(54);
   });
 
   test("each tool exposes name, description, parameters, and createHandler", () => {

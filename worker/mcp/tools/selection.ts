@@ -25,6 +25,7 @@ const ALL_KNOWN_TOOL_NAMES = new Set<KnownToolName>([
  * key's scopes actually allow, so a profile can never expand access.
  */
 const RESEARCH_TOOL_NAMES: KnownToolName[] = [
+  "render_research_view",
   "search_news_articles",
   "search_news_stories",
   "search_story_history",
