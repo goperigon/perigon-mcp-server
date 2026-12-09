@@ -1,6 +1,6 @@
 # Perigon Plugin for Antigravity
 
-Official Antigravity plugin for [Perigon](https://perigon.io) — search global news and public social posts, resolve companies/people/journalists, create and manage news monitors, analyze coverage trends with Signal Insights, and explore results in interactive MCP App views.
+Official Perigon MCP plugin for researchers, analysts, and PR teams: search global news and social posts, research entities and journalists, manage news monitors, and analyze coverage trends with bundled skills.
 
 ## What's included
 

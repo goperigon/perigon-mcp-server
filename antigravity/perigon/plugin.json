@@ -2,7 +2,7 @@
   "name": "perigon",
   "displayName": "Perigon",
   "version": "0.2.0",
-  "description": "Search global news and social posts, research entities and journalists, create news monitors, and analyze coverage trends with Perigon.",
+  "description": "Official Perigon MCP plugin for researchers, analysts, and PR teams: search global news and social posts, research entities and journalists, manage news monitors, and analyze coverage trends with bundled skills.",
   "logo": "assets/icon.png",
   "author": {
     "name": "Perigon",
