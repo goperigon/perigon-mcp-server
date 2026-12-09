@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Perigon research UI preview</title>
+    <style>
+      :root {
+        font: 15px/1.5 system-ui;
+        color-scheme: light dark;
+      }
+      body {
+        margin: 32px auto;
+        padding: 0 20px;
+        max-width: 1100px;
+        background: light-dark(#f2f4f4, #151515);
+        color: light-dark(#121212, #fff);
+      }
+      h1 {
+        font-size: 24px;
+        margin-bottom: 4px;
+      }
+      p {
+        margin-top: 4px;
+      }
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+        margin: 24px 0;
+      }
+      label {
+        display: grid;
+        gap: 4px;
+        font-size: 13px;
+      }
+      select,
+      button {
+        font: inherit;
+        padding: 8px;
+        border-radius: 6px;
+        border: 1px solid #888;
+        background: light-dark(white, #242424);
+        color: inherit;
+      }
+      iframe {
+        display: block;
+        width: 100%;
+        min-height: 500px;
+        border: 1px solid #888;
+        border-radius: 12px;
+        background: transparent;
+        margin: auto;
+        max-width: 100%;
+      }
+      #state {
+        font-size: 13px;
+      }
+      button {
+        align-self: end;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Research explorer preview</h1>
+    <p>
+      Synthetic examples by default. Import a local Perigon snapshot to test
+      real data. Images load from their source sites; no API keys enter this
+      page.
+    </p>
+    <div class="controls">
+      <label
+        >View<select id="view">
+          <option value="timeline">Coverage timeline</option>
+          <option value="journalists">Journalist discovery</option>
+          <option value="share_of_voice">Share of voice</option>
+          <option value="trends">Coverage and sentiment trends</option>
+          <option value="stories">Story clusters</option>
+          <option value="geography">Geographic distribution</option>
+          <option value="monitors">Active monitors</option>
+        </select></label
+      >
+      <label
+        >Appearance<select id="theme">
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+        </select></label
+      >
+      <label
+        >Width<select id="width">
+          <option value="100%">Desktop</option>
+          <option value="768px">Tablet · 768px</option>
+          <option value="375px">Mobile · 375px</option>
+        </select></label
+      >
+      <label
+        >Results<select id="scenario">
+          <option value="normal">Sample data</option>
+          <option value="empty">Empty results</option>
+          <option value="error">Tool error</option>
+          <option value="long">Long text</option>
+        </select></label
+      >
+      <label
+        >Data<select id="data-mode">
+          <option value="sample">Synthetic examples</option>
+          <option value="real" disabled>Real Perigon snapshot</option>
+        </select></label
+      >
+      <label
+        >Import snapshot<input
+          id="snapshot"
+          type="file"
+          accept="application/json,.json"
+      /></label>
+      <button id="reset" type="button">Reload viewer</button>
+    </div>
+    <p id="state" role="status">Connecting to viewer…</p>
+    <iframe
+      id="viewer"
+      title="Perigon research viewer"
+      sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+    ></iframe>
+    <script>
+      const $ = (id) => document.getElementById(id);
+      const frame = $("viewer");
+      let ready = false;
+      let realViews = {};
+      const dates = [
+        "2026-12-01T12:00:00Z",
+        "2026-12-02T12:00:00Z",
+        "2026-12-03T12:00:00Z",
+      ];
+      const articleRows = [
+        {
+          label: "Sample: New battery research announced",
+          group: "Example Science",
+          date: dates[0],
+          detail:
+            "Synthetic coverage used to test timeline layout and source links.",
+          url: "https://example.com/battery",
+        },
+        {
+          label: "Sample: Manufacturing investment expands",
+          group: "Example Business",
+          date: dates[1],
+          detail: "A second fictional event for filtering and sorting.",
+          url: "https://example.com/investment",
+        },
+        {
+          label: "Sample: Industry responds to policy proposal",
+          group: "Example Policy",
+          date: dates[2],
+          detail: "A third fictional event. No claim of real news coverage.",
+          url: "https://example.com/policy",
+        },
+      ];
+      const fixtures = {
+        timeline: {
+          title: "Sample coverage timeline",
+          metric: "Articles",
+          rows: articleRows,
+        },
+        journalists: {
+          title: "Sample journalist shortlist",
+          metric: "matching articles",
+          rows: [
+            {
+              label: "Alex Example",
+              group: "Example Science · Energy",
+              value: 12,
+              detail:
+                "Fictional journalist profile: covers battery research and energy policy.",
+              url: "https://example.com/alex",
+            },
+            {
+              label: "Jordan Sample",
+              group: "Example Business · Industry",
+              value: 8,
+              detail:
+                "Fictional journalist profile: covers manufacturing and investment.",
+              url: "https://example.com/jordan",
+            },
+          ],
+        },
+        share_of_voice: {
+          title: "Sample media share of voice",
+          metric: "Articles",
+          rows: [
+            { label: "Northstar", value: 60, detail: "Fictional brand." },
+            { label: "Harbor", value: 30, detail: "Fictional brand." },
+            { label: "Summit", value: 10, detail: "Fictional brand." },
+          ],
+        },
+        trends: {
+          title: "Sample sentiment trends",
+          metric: "Articles",
+          rows: dates.map((date, i) => ({
+            label: "Daily coverage",
+            group: "Energy",
+            date,
+            value: [20, 45, 32][i],
+            sentimentCounts: [
+              { positive: 4, neutral: 8, negative: 6, unclassified: 2 },
+              { positive: 24, neutral: 12, negative: 6, unclassified: 3 },
+              { positive: 12, neutral: 10, negative: 8, unclassified: 2 },
+            ][i],
+            detail:
+              "Synthetic category counts, not API output. Unclassified articles excluded from sentiment share.",
+          })),
+        },
+        stories: {
+          title: "Sample story clusters",
+          metric: "Articles",
+          rows: articleRows.map((r, i) => ({
+            ...r,
+            value: [18, 12, 7][i],
+            detail:
+              r.detail +
+              " Expand this cluster to inspect its summary and supporting source.",
+          })),
+        },
+        geography: {
+          title: "Sample geographic distribution",
+          metric: "Articles mentioning city",
+          rows: [
+            { label: "Austin", group: "US", value: 40 },
+            { label: "London", group: "UK", value: 32 },
+            { label: "Berlin", group: "Germany", value: 18 },
+            { label: "Tokyo", group: "Japan", value: 10 },
+          ],
+        },
+        monitors: {
+          title: "Sample active monitors",
+          metric: "Monitors",
+          rows: [
+            {
+              label: "Battery research",
+              group: "EVENT",
+              updatedAt: dates[2],
+              activity: "Latest event",
+              date: dates[1],
+              detail: "Sample event: a new battery research program was announced.",
+            },
+            {
+              label: "Manufacturing briefing",
+              group: "TOPIC",
+              updatedAt: dates[1],
+              activity: "Latest briefing",
+              date: dates[2],
+              detail: "Sample weekly manufacturing briefing.",
+            },
+          ],
+        },
+      };
+      function send(method, params) {
+        frame.contentWindow.postMessage(
+          { jsonrpc: "2.0", method, params },
+          location.origin,
+        );
+      }
+      function deliver() {
+        if (!ready) return;
+        const view = $("view").value;
+        const real = $("data-mode").value === "real";
+        const data = structuredClone(
+          real
+            ? realViews[view] || {
+                title: "No real snapshot for this view",
+                metric: "",
+                context:
+                  "This view has not been loaded from Perigon. No synthetic data is substituted.",
+                rows: [],
+              }
+            : fixtures[view],
+        );
+        data.view = view;
+        if (!real)
+          data.context =
+            "Synthetic preview fixture, December 1–3, 2026. Not Perigon API output. Shares use a sample denominator of 100 with non-overlapping fictional categories; geography is article mentions, not publisher location.";
+        const scenario = $("scenario").value;
+        if (scenario === "empty") data.rows = [];
+        if (scenario === "long")
+          data.rows = data.rows.map((r) => ({
+            ...r,
+            label:
+              r.label +
+              " — a deliberately long heading to check narrow layouts and wrapping",
+            detail: (r.detail || "Sample detail. ").repeat(8),
+          }));
+        send("ui/notifications/host-context-changed", {
+          theme: $("theme").value,
+        });
+        send(
+          "ui/notifications/tool-result",
+          scenario === "error"
+            ? {
+                isError: true,
+                content: [{ type: "text", text: "Synthetic preview error" }],
+              }
+            : { structuredContent: data, content: [] },
+        );
+        $("state").textContent = "Preview ready · " + view + " · " + scenario;
+      }
+      window.addEventListener("message", (event) => {
+        if (
+          event.source !== frame.contentWindow ||
+          event.origin !== location.origin
+        )
+          return;
+        const m = event.data;
+        if (m?.jsonrpc !== "2.0") return;
+        if (m.method === "ui/initialize") {
+          frame.contentWindow.postMessage(
+            {
+              jsonrpc: "2.0",
+              id: m.id,
+              result: {
+                protocolVersion: "2026-01-26",
+                hostInfo: { name: "perigon-local-preview", version: "1.0.0" },
+                hostCapabilities: {},
+                hostContext: { theme: $("theme").value, displayMode: "inline" },
+              },
+            },
+            location.origin,
+          );
+        }
+        if (m.method === "ui/notifications/initialized") {
+          ready = true;
+          deliver();
+        }
+        if (
+          m.method === "ui/notifications/size-changed" &&
+          Number.isFinite(m.params?.height)
+        )
+          frame.style.height =
+            Math.min(3000, Math.max(300, m.params.height + 12)) + "px";
+      });
+      for (const id of ["view", "scenario", "theme"])
+        $(id).addEventListener("change", () => {
+          document.documentElement.style.colorScheme = $("theme").value;
+          deliver();
+        });
+      $("width").addEventListener("change", () => {
+        frame.style.width = $("width").value;
+      });
+      $("reset").onclick = () => {
+        ready = false;
+        $("state").textContent = "Connecting to viewer…";
+        frame.src = "/research-viewer.html?reload=" + Date.now();
+      };
+      $("snapshot").onchange = async () => {
+        try {
+          const file = $("snapshot").files[0];
+          if (!file) return;
+          if (file.size > 5000000) throw new Error("Snapshot exceeds 5 MB");
+          const snapshot = JSON.parse(await file.text());
+          if (!snapshot.views || typeof snapshot.views !== "object")
+            throw new Error("Missing views");
+          for (const view of Object.values(snapshot.views)) {
+            if (
+              !view ||
+              typeof view.title !== "string" ||
+              typeof view.context !== "string" ||
+              !Array.isArray(view.rows) ||
+              view.rows.length > 200
+            )
+              throw new Error("Invalid view data");
+          }
+          realViews = snapshot.views;
+          $("data-mode").querySelector('[value="real"]').disabled = false;
+          $("data-mode").value = "real";
+          $("scenario").value = "normal";
+          deliver();
+        } catch (error) {
+          $("state").textContent =
+            "Could not import snapshot: " + error.message;
+        }
+      };
+      $("data-mode").onchange = deliver;
+      frame.src = "/research-viewer.html";
+    </script>
+  </body>
+</html>

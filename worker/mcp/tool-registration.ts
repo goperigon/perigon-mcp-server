@@ -87,6 +87,7 @@ const STATS_TOOL_NAMES = [
 // so they are added to the candidate pool whenever a filter is requested,
 // without ever appearing in the unfiltered default.
 export const OPT_IN_TOOL_NAMES = [
+  "render_research_view",
   "update_monitor",
   "get_source_by_id",
   "get_top_topics",

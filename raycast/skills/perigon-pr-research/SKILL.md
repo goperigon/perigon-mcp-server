@@ -10,7 +10,7 @@ Call `get_api_access` once per session and use only exposed tools. Missing acces
 1. Establish the organization, topic, geography and time window. Resolve companies and journalists using actual returned identifiers.
 2. Search relevant news and journalist profiles. Distinguish where journalists are based from what they cover. Include email only when returned and entitled; never guess contact details or send outreach.
 3. Retrieve recent articles for shortlisted journalists and explain fit using cited examples, not inferred personal preferences.
-4. Use `render_research_view` with view=journalists for a searchable shortlist. Put publication/beat in group, supporting evidence in detail, and a returned profile or article URL in url. Do not put invented numeric rankings in value.
+4. Use `render_research_view` with view=journalists for a searchable shortlist. Put publication/beat in group, supporting evidence in detail, and a returned profile or article URL in url. Do not put invented numeric rankings in value. Pass the returned journalist imageUrl for the profile photo; omit if unavailable. Cards use initials when photos are missing or fail to load.
 5. For a campaign timeline use view=timeline with article timestamps. Explain that a search sample is not exhaustive campaign coverage.
 
 ## Interactive delivery

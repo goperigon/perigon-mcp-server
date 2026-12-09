@@ -5,3 +5,10 @@ node_modules/
 script.ts
 dist/
 .envrc
+
+# Local API snapshots (never package or commit)
+.local/
+
+.DS_Store
+marketplace/*.zip
+marketplace/releases/

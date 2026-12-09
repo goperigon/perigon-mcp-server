@@ -271,6 +271,7 @@ Always on for any valid key. Prefer these over counting search results by hand.
 
 | Tool | Availability | Description |
 |------|--------------|-------------|
+| `render_research_view` | Opt-in | Render retrieved evidence as interactive timelines, journalist cards, share-of-voice bars, trends, story clusters and geographic distributions. Included in the research profile. |
 | `get_api_access` | Default | This key's scopes, organization, credit balance or request quota, and entitlement behavior. Does not count against credits or quota. Call once per session, or after a 403. |
 
 #### Monitors
@@ -279,7 +280,7 @@ Read tools and `create_monitor` are default. `update_monitor` is opt-in because 
 
 | Tool | Availability | Description |
 |------|--------------|-------------|
-| `list_monitors` | Default | List and filter monitors by UUID, name, status, or EVENT / MENTIONS / TOPIC. |
+| `list_monitors` | Default | List and filter monitors by UUID, name, status, or EVENT / MENTIONS / TOPIC. Pass `status: ["ACTIVE"]` for an interactive list with monitor images, latest activity, and update dates. |
 | `get_monitor` | Default | Full monitor configuration. |
 | `get_monitor_events` | Default | Structured events from EVENT and MENTIONS monitors. |
 | `get_monitor_newsletters` | Default | Scheduled briefings, typically from TOPIC monitors. |
@@ -444,3 +445,9 @@ Maintained by the Perigon team.
 ### License
 
 [Apache-2.0](./LICENSE)
+
+### Interactive research views
+
+Use the research profile or tools=all to expose `render_research_view`. Fetch evidence first, then render a timeline, journalist cards, share-of-voice bars, trend series, story clusters or geographic bars. The view filters and sorts up to 200 supplied rows without additional API requests. All results also include a text fallback. PR research, competitive intelligence, market research and media-analysis skills are bundled in the marketplace package.
+
+To preview your active monitors locally, run `bun run scripts/capture-research-preview.ts --include-monitors`, import `.local/research-preview-private.json` in the preview, and select **Active monitors**. This optional snapshot contains your authenticated monitor data and should stay local.

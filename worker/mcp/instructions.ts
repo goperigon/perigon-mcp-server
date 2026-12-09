@@ -1,4 +1,5 @@
 import { GENERATED_ROUTER_CUES } from "./generated-knowledge";
+import { renderResearchTool } from "./tools/research/render-research";
 import { newsArticlesTool } from "./tools/search/news-articles";
 import { newsStoriesTool } from "./tools/search/news-stories";
 import { storyHistoryTool } from "./tools/search/story-history";
@@ -241,7 +242,8 @@ Aggregate metrics computed server-side.
 ${bullet([avgSentimentTool, articleCountsTool], "sentiment and volume over time; call both with identical filters for a paired trend view.", ", ")}\
 ${bullet([topEntitiesTool], "most-mentioned entities in one window, ranked by raw mention count. No baseline — answers 'who is most covered', not 'who is trending'.")}\
 ${bullet([topPeopleTool, topCompaniesTool], "trending, surging, or spiking entities — current-window coverage compared against a baseline window, with minBaseline/minCurrent thresholds.", ", ")}\
-${bullet([storyStatsTool], "story-level volume or velocity for a cluster.")}
+${bullet([storyStatsTool], "story-level volume or velocity for a cluster.")}\
+${bullet([renderResearchTool], "visualize retrieved evidence with provenance and coverage limits.")}
 ## Entitlements & Platform
 
 ${bullet([apiAccessTool], "this key's scopes, org, quota, and capability report. On credit plans it shows the credit balance, reset time, and credits per request (stories cost more than articles, social posts more than stories) instead of a request quota.")}\
@@ -250,7 +252,8 @@ ${bullet([watchlistsTool, sourceGroupsTool, contactPointsTool, articleRefreshToo
 
 Create, configure, and read output from Perigon monitors. No sandbox workspace required.
 
-${bullet([listMonitorsTool, getMonitorTool], "discover monitors and inspect configuration before reading output or making changes. Schedule hours are wall-clock times in `timezoneId`, matching the product UI; do not treat `hour` as UTC.")}\
+${bullet([listMonitorsTool], "discover monitors; pass `status: [\"ACTIVE\"]` for cards with latest activity.")}\
+${bullet([getMonitorTool], "inspect configuration; schedule hours are local to `timezoneId`.")}\
 ${bullet([getMonitorEventsTool], "structured EVENT/MENTIONS output with extracted schema data, summaries, entities, related articles.")}\
 ${bullet([getMonitorNewslettersTool], "scheduled TOPIC briefings with markdown content and citations.")}\
 ${bullet([getMonitorSummariesTool], "rolling AI-generated summary history.")}\
@@ -280,7 +283,7 @@ ${spikeRule}\
 export const MCP_INSTRUCTIONS = buildInstructions(
   new Set([
     ...[
-      newsArticlesTool, newsStoriesTool, storyHistoryTool, locationNewsTool,
+      renderResearchTool, newsArticlesTool, newsStoriesTool, storyHistoryTool, locationNewsTool,
       journalistsTool, sourcesTool, sourceByIdTool, topicsTool, topTopicsTool,
       peopleTool, personNewsTool, companiesTool, companyNewsTool, wikipediaTool,
       wikipediaVectorTool, newsVectorTool, summarizeTool, xPostsTool,

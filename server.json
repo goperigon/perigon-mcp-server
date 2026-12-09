@@ -3,7 +3,7 @@
   "name": "io.github.goperigon/perigon-mcp-server",
   "title": "Perigon",
   "description": "Official Perigon MCP: news, social posts, entities, monitors, stats, and Signal Insights.",
-  "version": "1.1.2",
+  "version": "1.1.4",
   "websiteUrl": "https://perigon.io/docs/api/mcp",
   "repository": {
     "url": "https://github.com/goperigon/perigon-mcp-server",

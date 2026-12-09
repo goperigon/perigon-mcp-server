@@ -15,6 +15,7 @@ export interface McpToolMeta {
 }
 
 export const MCP_TOOLS: McpToolMeta[] = [
+  { name: "render_research_view", label: "Explore research", description: "Interactive evidence-based timelines, tables, story clusters and coverage charts.", category: "stats" },
   // ── Search tools ──────────────────────────────────────────────────────────
   {
     name: "search_news_articles",
@@ -166,7 +167,7 @@ export const MCP_TOOLS: McpToolMeta[] = [
     name: "list_monitors",
     label: "List Monitors",
     description:
-      "List and search your Perigon monitors to discover UUIDs, statuses, or find monitors by name or classification.",
+      "List and search your Perigon monitors. Filter to ACTIVE to see monitor images, latest activity, and update dates.",
     category: "monitors",
   },
   {

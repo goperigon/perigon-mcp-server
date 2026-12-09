@@ -29,7 +29,8 @@
     "test:e2e": "bun test ./test/e2e/*.e2e.ts",
     "test:smoke": "bun test test/smoke",
     "sync:skills": "bun run scripts/sync-skills.ts",
-    "sync:skills:check": "bun run scripts/sync-skills.ts --check"
+    "sync:skills:check": "bun run scripts/sync-skills.ts --check",
+    "preview:research": "bun run scripts/preview-research-ui.ts"
   },
   "devDependencies": {
     "@cloudflare/vitest-pool-workers": "^0.8.47",
