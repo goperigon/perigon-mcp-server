@@ -92,3 +92,7 @@ Social review cases: NOT RUN live. Reviewer and portal scan organization must ha
 0.1.9 — 2026-11-17
 Prepared against c007c02. Updated listing, both packaged skills and matching root skills, prompt reference, release notes and review cases (13 positive / 3 negative). Retained identity, endpoint, icon, countries, policies and demo URL. Live review cases NOT RUN; existing demo predates the latest changes. Current reviewer access, hosted demo playback and deployed metadata remain unverified. ZIP is a local upload artifact, not a deployment or submission.
 Validation: archive integrity and all six source-file byte comparisons passed; listing lengths, case structure, skill frontmatter and icon verified. Focused server tests: 32 passed / 1 failed. Existing news-stories wire test also fails in isolation: this.telemetryHeaders is not a function in Perigon.authHeaders. Server source was not changed for this release.
+
+
+0.2.0 — 2026-12-09
+Packaged interactive research skills and updated listing for the hosted UI. Local preview tested with real articles, journalist avatars and story images. UI server deployment and ChatGPT-host testing remain required; the existing demo predates this UI and needs updating. API keys, local snapshots and preview files are excluded from the ZIP. Blue light-mode and gold dark-mode branding.

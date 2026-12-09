@@ -4,7 +4,7 @@
 
 ### Interactive research views
 
-The optional `render_research_view` tool presents evidence already retrieved from Perigon. Enable the `research` tool profile or `tools=all`. Supported views are coverage timelines, sortable journalist cards, media share-of-voice bars, coverage and sentiment trends, expandable story clusters, and geographic distribution bars.
+The optional `render_research_view` tool presents evidence already retrieved from Perigon. Enable the `research` tool profile or `tools=all`. Supported views are coverage timelines, sortable journalist cards, media share-of-voice bars, coverage and sentiment trends, story cards, and geographic maps with ranked locations.
 
 Required arguments: `title`, `view`, `context`, `metric`, and `rows` (up to 200). Each row requires `label`; optional fields are `group`, `date` (ISO timestamp), `value` (nonnegative), `sentiment` (-1 to 1), `detail`, and an HTTP(S) `url`. Timeline/trend rows require dates; share-of-voice/geography rows require values. Context must state provenance, filters, dates, units and coverage limits. Share of voice is calculated against the sum of supplied values; explain overlap and the selected comparison set.
 
@@ -20,10 +20,10 @@ Use `render_research_view` (research profile or tools=all) to display up to 200 
 
 ## Release verification still required
 
-Deploy the server, test all six modes in ChatGPT (including light/dark, narrow layouts, empty results, keyboard navigation and source links), record an updated demo, publish the public documentation text above, and rescan the existing MCP connection. The local file preview was blocked by browser policy; no host-rendering success is claimed.
+Deploy the server, test all six modes in ChatGPT (including light/dark, narrow layouts, empty results, keyboard navigation and source links), record an updated demo, publish the public documentation text above, and rescan the existing MCP connection. The localhost preview was verified with real article, journalist and story data, including images and avatars. Real aggregate data and rendering inside ChatGPT remain unverified.
 
 Journalist cards support an optional `imageUrl` copied from Perigon results. HTTPS profile photos load in the viewer; missing/failed photos use initials. Public documentation updates remain to be published.
 
 Coverage timeline articles use compact publisher/date cards and optional returned article `imageUrl` thumbnails, with a document-icon fallback.
 
-Sentiment trends accept optional observed sentimentCounts (positive, neutral, negative, unclassified) per date. The UI offers Share/Count stacked bars and an exact-count table; unclassified is excluded from share. Legacy scores are not converted into category counts. No new data is fetched.
+Sentiment trends accept optional observed sentimentCounts (positive, neutral, negative, unclassified) per date. The UI offers horizontal percentage-only stacked bars with counts in hover details; unclassified is excluded from share. Legacy scores are not converted into category counts. No new data is fetched.

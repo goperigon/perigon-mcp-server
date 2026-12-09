@@ -11,12 +11,12 @@
       "interface": {
         "displayName": "Perigon",
         "shortDescription": "News & social intelligence",
-        "longDescription": "Perigon helps analysts and researchers search, filter and analyze news and social data. Search news articles and stories by sentiment, journalist, publisher location, company, topic, language and date. Combine filters to find precise coverage, compare trends and produce briefings with source citations. Compare story coverage across publishers, rank topics, people, companies, cities, journalists and sources, and inspect journalist profiles with email addresses when your account has access.\n\nSearch public posts on X, Reddit and LinkedIn. Explore community discussions, professional commentary and company announcements using each platform’s supported search filters. Retrieve LinkedIn person activity or company posts from a known profile or page URL. Results include available source links, authors, dates and engagement counts. Social results are samples of available coverage, not a measure of overall public opinion.\n\nCreate news monitors that track matching coverage and extract structured fields, such as funding amount, industry and funding type for AI startups raising a Series A, or severity, incident type, data exposure and affected companies for cybersecurity incidents. Explore monitor events and newsletters, then analyze results with Signal Insights exports and charts. New monitors default to drafts unless you ask to activate them. The create_monitor tool can also track X, Reddit, or LinkedIn when the organization has those sources. Social search tools do not publish posts.\n\nConnect your Perigon account through OAuth. Available tools and data depend on your organization permissions, including access to each social source.\n\nExplore retrieved evidence in interactive coverage timelines, journalist tables, share-of-voice charts, coverage and sentiment trends, expandable story clusters and geographic distribution charts in compatible hosts. Filter and sort supplied results and follow source links. Reusable skills guide PR research, competitive intelligence, market research and media analysis. Views display supplied evidence and its stated limits; they do not independently verify data. Text results remain available without UI.",
+        "longDescription": "Go beyond finding links. Discover journalists shaping coverage, quantify media attention, analyze historical trends, connect social conversations with news events, and research companies with precise filters and source citations.\n\nSearch news alongside public posts on X, Reddit and LinkedIn. Create monitors that extract structured details—from startup funding to cybersecurity incidents—and turn coverage into briefings, trends and charts.\n\nExplore results with interactive article timelines, journalist and story cards, share-of-voice bars, sentiment breakdowns, and geographic maps in compatible hosts. Reusable skills support PR research, competitive intelligence, market research and media analysis. Views use retrieved evidence; available data depends on your account’s access. Connect your Perigon account to get started.",
         "websiteURL": "https://perigon.io/docs/api/mcp",
         "logo": "./assets/icon.png",
         "composerIcon": "./assets/icon.png",
         "brandColor": "#227C9D",
-        "brandColorDark": "#34B3E2",
+        "brandColorDark": "#F9C035",
         "defaultPrompt": [
           "Find the most-covered AI news stories this week across multiple publishers, then rank their journalists and sources.",
           "Compare recent news about AI agents with public discussion on X and Reddit. Cite sources and separate findings.",
@@ -154,7 +154,7 @@
         ]
       },
       "publication": {
-        "release_notes": "Adds an optional interactive research viewer with six modes and four bundled skills for PR research, competitive intelligence, market research and media analysis. Views include source links, local filtering/sorting, provenance and text fallback. Preserves the News & social intelligence subtitle.",
+        "release_notes": "Adds six interactive research views: article timelines, journalist cards with avatars, story cards with optional images, share-of-voice bars, percentage-based sentiment breakdowns, and geographic maps with ranked locations. Includes four research skills, local filtering and sorting, source links, and text fallback. Uses Perigon blue accents in light mode and gold in dark mode.",
         "countries": []
       }
     }
