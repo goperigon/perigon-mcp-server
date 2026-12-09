@@ -118,12 +118,13 @@ describe("MCP cross-endpoint research playbooks", () => {
     expect(unregistered).toEqual([]);
   });
 
-  it("keeps all 6 distributed SKILL.md files in sync across skills, marketplace, and raycast", () => {
+  it("keeps all 8 distributed SKILL.md files in sync across skills, marketplace, raycast, and antigravity", () => {
     const root = join(import.meta.dir, "../../..");
     const newsCopies = [
       "skills/news-research/SKILL.md",
       "marketplace/perigon/skills/perigon-news-research/SKILL.md",
       "raycast/skills/perigon-news-research/SKILL.md",
+      "antigravity/perigon/skills/perigon-news-research/SKILL.md",
     ].map((relPath) => readFileSync(join(root, relPath), "utf8"));
     for (const copy of newsCopies.slice(1)) {
       expect(copy).toBe(newsCopies[0]);
@@ -134,6 +135,7 @@ describe("MCP cross-endpoint research playbooks", () => {
       "skills/monitor-insights/SKILL.md",
       "marketplace/perigon/skills/perigon-monitor-insights/SKILL.md",
       "raycast/skills/perigon-monitor-insights/SKILL.md",
+      "antigravity/perigon/skills/perigon-monitor-insights/SKILL.md",
     ].map((relPath) => readFileSync(join(root, relPath), "utf8"));
     for (const copy of monitorCopies.slice(1)) {
       expect(copy).toBe(monitorCopies[0]);

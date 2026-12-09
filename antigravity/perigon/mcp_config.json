@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "perigon": {
+      "url": "https://mcp.perigon.io/v1/mcp?tools=all"
+    }
+  }
+}
