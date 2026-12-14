@@ -7,7 +7,7 @@ Access: No paid access required; underlying API has tiered access.
 Support: https://perigon.io/contact (support@perigon.io).
 Website, support, privacy and terms pages inspected successfully on 2026-10-14.
 OAuth resource and authorization metadata verified on the hosted MCP server.
-Connection selects tools=all (marketplace/perigon/mcp.json) so the bundled skills can access update_monitor and the other opt-in platform tools. create_monitor is already in the default set; tools=all is still required for monitor edits.
+The marketplace uses the default MCP URL. Research rendering and monitor editing are included by default.
 Actual tools remain subject to account scopes and quotas.
 
 Validation:
@@ -96,3 +96,7 @@ Validation: archive integrity and all six source-file byte comparisons passed; l
 
 0.2.0 — 2026-12-09
 Packaged interactive research skills and updated listing for the hosted UI. Local preview tested with real articles, journalist avatars and story images. UI server deployment and ChatGPT-host testing remain required; the existing demo predates this UI and needs updating. API keys, local snapshots and preview files are excluded from the ZIP. Blue light-mode and gold dark-mode branding.
+
+
+0.2.1 — 2026-12-14
+Uses https://mcp.perigon.io/v1/mcp without a query parameter. Deploy the matching server changes before rescanning. Optional platform helpers remain available through explicit selection.
