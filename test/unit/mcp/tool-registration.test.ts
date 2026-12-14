@@ -14,7 +14,6 @@ const NO_SCOPES: Scopes[] = [];
 describe("resolveNewsToolsForSession", () => {
   test("default (no requestedTools) excludes opt-in-only tools", () => {
     const active = resolveNewsToolsForSession(NO_SCOPES, null);
-    expect(active).not.toContain("update_monitor");
     expect(active).not.toContain("watchlists");
     expect(active).not.toContain("get_top_topics");
     expect(active).not.toContain("get_source_by_id");
@@ -24,10 +23,11 @@ describe("resolveNewsToolsForSession", () => {
     expect(active).toContain("list_monitors");
   });
 
-  test("default includes create_monitor but not update_monitor", () => {
+  test("default includes research rendering and monitor edits", () => {
     const active = resolveNewsToolsForSession(NO_SCOPES, null);
     expect(active).toContain("create_monitor");
-    expect(active).not.toContain("update_monitor");
+    expect(active).toContain("update_monitor");
+    expect(active).toContain("render_research_view");
   });
 
   test("empty requestedTools array behaves like null (no filter)", () => {
@@ -36,7 +36,7 @@ describe("resolveNewsToolsForSession", () => {
     expect(new Set(withEmpty)).toEqual(new Set(withNull));
   });
 
-  test("explicitAllTools activates opt-in tools including update_monitor", () => {
+  test("explicitAllTools includes default and opt-in tools", () => {
     const active = resolveNewsToolsForSession(NO_SCOPES, null, true);
     expect(active).toContain("create_monitor");
     expect(active).toContain("update_monitor");
@@ -103,7 +103,6 @@ describe("resolveNewsToolsForSession", () => {
 
   test("opt-in tools never leak into the default set for a fully-scoped key", () => {
     const active = resolveNewsToolsForSession(Object.values(Scopes), null);
-    expect(active).not.toContain("update_monitor");
     expect(active).not.toContain("watchlists");
     expect(active).not.toContain("get_top_topics");
   });

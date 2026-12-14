@@ -65,7 +65,7 @@ describe("buildInstructions", () => {
     expect(text).not.toContain('"spiking" questions');
   });
 
-  test("default session lists create_monitor and explains how to get update_monitor", () => {
+  test("default session lists research rendering and monitor editing", () => {
     const text = buildInstructions(
       new Set<string>([
         ...resolveNewsToolsForSession([], null),
@@ -73,11 +73,11 @@ describe("buildInstructions", () => {
       ]),
     );
 
-    expect(text).toContain("`create_monitor` / `set_monitor_status`");
+    expect(text).toContain("`create_monitor` / `update_monitor` / `set_monitor_status`");
     expect(text).toContain(
-      "To monitor social channels continuously, use `create_monitor` with their social query fields.",
+      "To monitor social channels continuously, use `create_monitor` / `update_monitor` with their social query fields.",
     );
-    expect(text).toContain("reconnect with `?tools=all`");
+    expect(text).toContain("`render_research_view`");
   });
 
   test("never points at monitor write tools that are not registered", () => {

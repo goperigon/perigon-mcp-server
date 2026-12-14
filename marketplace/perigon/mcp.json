@@ -3,7 +3,7 @@
   "mcpServers": {
     "perigon": {
       "type": "streamable-http",
-      "url": "https://mcp.perigon.io/v1/mcp?tools=all"
+      "url": "https://mcp.perigon.io/v1/mcp"
     }
   }
 }
