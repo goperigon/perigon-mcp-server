@@ -145,6 +145,7 @@
 
       // ─── Message handler ──────────────────────────────────────────────────────
       window.addEventListener("message", (ev) => {
+        if (ev.source !== window.parent) return;
         const msg = ev.data;
         if (!msg || msg.jsonrpc !== "2.0") return;
 

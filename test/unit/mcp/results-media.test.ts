@@ -13,6 +13,7 @@ import {
 import { buildNewsToolRegisterConfig } from "../../../worker/mcp/register-tool-config";
 import { toolResult } from "../../../worker/mcp/tools/utils/formatting";
 import {
+  resultsOutput,
   optionalMediaLine,
   sanitizeImageUrl,
   type ResultsViewPayload,
@@ -79,7 +80,9 @@ import {
 } from "../../../worker/mcp/tools/social/youtube-videos";
 
 function viewFrom(res: { structuredContent?: Record<string, unknown> }): ResultsViewPayload {
-  return res.structuredContent?.view as ResultsViewPayload;
+  const { view } = resultsOutput.parse(res.structuredContent);
+  if (!view) throw new Error("Missing results view");
+  return view;
 }
 
 function textFrom(res: { content: Array<{ type: string; text?: string }> }): string {
@@ -125,7 +128,7 @@ describe("SEP-1865 results viewer resource & tool _meta", () => {
     expect(RESULTS_VIEWER_MIME_TYPE).toBe("text/html;profile=mcp-app");
     expect(RESULTS_RESOURCE_URI).toBe("ui://perigon/results-viewer");
     expect(RESULTS_TOOL_META.ui.resourceUri).toBe(RESULTS_RESOURCE_URI);
-    expect(RESULTS_RESOURCE_CONTENT_META.ui.csp.resourceDomains).toContain("https:");
+    expect(RESULTS_RESOURCE_CONTENT_META.ui.csp.resourceDomains).not.toContain("https:");
     expect(RESULTS_VIEWER_HTML).toContain("ui/notifications/tool-result");
   });
 

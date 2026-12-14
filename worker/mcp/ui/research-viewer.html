@@ -596,6 +596,16 @@
     <main id="results"></main>
     <p id="count" class="count"></p>
     <script>
+      const imageOrigins = new Set([/* approved-image-origins */]);
+      function safeImageUrl(value) {
+        if (typeof value !== "string") return null;
+        try {
+          const url = new URL(value);
+          if (url.protocol === "https:" && imageOrigins.has(url.origin) &&
+              !url.username && !url.password) return url.href;
+        } catch {}
+        return null;
+      }
       let dataset = null;
       let sortOrder = "original";
       let hostOrigin = null;
@@ -608,6 +618,22 @@
         if (text !== undefined) e.textContent = text;
         if (cls) e.className = cls;
         return e;
+      }
+      function appendImage(container, value) {
+        const src = safeImageUrl(value);
+        if (!src) return;
+        const image = node("img");
+        image.alt = "";
+        image.loading = "lazy";
+        image.decoding = "async";
+        image.referrerPolicy = "no-referrer";
+        image.onerror = () => {
+          image.remove();
+          if (container.classList.contains("story-media")) container.hidden = true;
+        };
+        image.src = src;
+        container.append(image);
+        container.hidden = false;
       }
       function send(message) {
         if (!disposed) window.parent.postMessage(message, hostOrigin || "*");
@@ -1927,24 +1953,7 @@
               .join("");
             const avatar = node("div", initials, "journalist-avatar");
             avatar.setAttribute("aria-hidden", "true");
-            if (typeof row.imageUrl === "string") {
-              try {
-                const url = new URL(row.imageUrl);
-                if (
-                  url.protocol === "https:" &&
-                  !url.username &&
-                  !url.password
-                ) {
-                  const image = node("img");
-                  image.alt = "";
-                  image.loading = "lazy";
-                  image.referrerPolicy = "no-referrer";
-                  image.onerror = () => image.remove();
-                  image.src = url.href;
-                  avatar.append(image);
-                }
-              } catch {}
-            }
+            appendImage(avatar, row.imageUrl);
             const identity = node("div");
             identity.append(node("h2", row.label));
             if (row.group) identity.append(node("p", row.group, "meta"));
@@ -1987,23 +1996,7 @@
               }),
             );
             thumb.append(icon);
-            try {
-              const imageUrl = new URL(row.imageUrl);
-              if (
-                imageUrl.protocol === "https:" &&
-                !imageUrl.username &&
-                !imageUrl.password
-              ) {
-                const image = node("img");
-                image.alt = "";
-                image.loading = "lazy";
-                image.decoding = "async";
-                image.referrerPolicy = "no-referrer";
-                image.onerror = () => image.remove();
-                image.src = imageUrl.href;
-                thumb.append(image);
-              }
-            } catch {}
+            appendImage(thumb, row.imageUrl);
             const copy = node("div", undefined, "article-copy");
             const title = node("h2", row.label);
             try {
@@ -2096,19 +2089,7 @@
             const media = node("div", undefined, "story-media");
             media.hidden = true;
             media.setAttribute("aria-hidden", "true");
-            try {
-              const url = new URL(r.imageUrl);
-              if (url.protocol === "https:" && !url.username && !url.password) {
-                const image = node("img");
-                image.alt = "";
-                image.loading = "lazy";
-                image.referrerPolicy = "no-referrer";
-                image.onerror = () => media.remove();
-                image.src = url.href;
-                media.append(image);
-                media.hidden = false;
-              }
-            } catch {}
+            appendImage(media, r.imageUrl);
             const body = node("div", undefined, "story-body");
             if (r.group) body.append(node("p", r.group, "meta"));
             const heading = node("h2", r.label);
@@ -2218,7 +2199,7 @@
         }
         if (m.method === "ui/notifications/tool-result") {
           const data = m.params?.structuredContent;
-          document.body.hidden = !m.params?.isError && data === undefined;
+          document.body.hidden = !m.params?.isError && !data?.view;
           if (document.body.hidden) {
             dataset = null;
             $("results").replaceChildren();

@@ -3,7 +3,29 @@
   "mcpServers": {
     "perigon": {
       "type": "streamable-http",
-      "url": "https://mcp.perigon.io/v1/mcp"
+      "url": "https://mcp.perigon.io/v1/mcp",
+      "extensions": {
+        "com.openai": {
+          "auth": {
+            "type": "oauth",
+            "authorizationUrl": "https://mcp.perigon.io/oauth/authorize",
+            "tokenUrl": "https://mcp.perigon.io/v1/mcp/oauth/token",
+            "registrationUrl": "https://mcp.perigon.io/v1/mcp/oauth/register",
+            "client": {
+              "mode": "dcr"
+            },
+            "baseScopes": [],
+            "revocationUrl": "https://mcp.perigon.io/v1/mcp/oauth/revoke",
+            "resource": "https://mcp.perigon.io",
+            "tokenEndpointAuthMethodsSupported": [
+              "none"
+            ],
+            "authorizationServerBase": "https://mcp.perigon.io",
+            "authorizationResponseIssParameterSupported": false,
+            "oidcEnabled": false
+          }
+        }
+      }
     }
   }
 }
