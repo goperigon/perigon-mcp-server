@@ -1,3 +1,4 @@
+import { widgetMetadata } from "./widget-policy";
 /**
  * Self-contained HTML for the Signal Insights chart viewer MCP App.
  *
@@ -25,11 +26,6 @@ export const CHART_TOOL_META = {
 } as const;
 
 // CSP for the resource content (resources/read response).
-export const CHART_RESOURCE_CONTENT_META = {
-  ui: {
-    csp: {
-      resourceDomains: ["https://cdn.jsdelivr.net"], // ECharts CDN
-    },
-    prefersBorder: false,
-  },
-} as const;
+export const CHART_RESOURCE_CONTENT_META = widgetMetadata([
+  "https://cdn.jsdelivr.net",
+]);

@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 /**
  * Shared typed `structuredContent.view` contract for Perigon MCP entity lists,
  * news/social results, and leaderboards.
@@ -8,51 +10,42 @@
  *   using this payload automatically.
  */
 
-export type ResultsViewKind =
-  | "articles"
-  | "stories"
-  | "journalists"
-  | "sources"
-  | "people"
-  | "companies"
-  | "leaderboard"
-  | "social";
+const imageShape = z.enum(["landscape", "avatar", "logo"]);
+const metric = z.object({ label: z.string(), value: z.string() });
+const item = z.object({
+  id: z.string().optional(),
+  rank: z.number().optional(),
+  title: z.string(),
+  subtitle: z.string().optional(),
+  description: z.string().optional(),
+  url: z.string().optional(),
+  imageUrl: z.string().optional(),
+  avatarUrl: z.string().optional(),
+  mediaUrls: z.array(z.string()).optional(),
+  imageShape: imageShape.optional(),
+  date: z.string().optional(),
+  badge: z.string().optional(),
+  metrics: z.array(metric).optional(),
+  tags: z.array(z.string()).optional(),
+});
+const payload = z.object({
+  kind: z.enum([
+    "articles", "stories", "journalists", "sources",
+    "people", "companies", "leaderboard", "social",
+  ]),
+  title: z.string(),
+  total: z.number().optional(),
+  page: z.number().optional(),
+  size: z.number().optional(),
+  items: z.array(item),
+});
 
-export type ResultsImageShape = "landscape" | "avatar" | "logo";
-
-export interface ResultsViewMetric {
-  label: string;
-  value: string;
-}
-
-export interface ResultsViewItem {
-  id?: string;
-  rank?: number;
-  title: string;
-  subtitle?: string;
-  description?: string;
-  url?: string;
-  /** Primary visual: article/story image, video/post thumbnail, person/journalist photo, or source/company logo. */
-  imageUrl?: string;
-  /** Optional creator/author avatar (used on social posts that also have post media/thumbnails). */
-  avatarUrl?: string;
-  /** Additional post media image URLs (e.g., X post photos). */
-  mediaUrls?: string[];
-  imageShape?: ResultsImageShape;
-  date?: string;
-  badge?: string;
-  metrics?: ResultsViewMetric[];
-  tags?: string[];
-}
-
-export interface ResultsViewPayload {
-  kind: ResultsViewKind;
-  title: string;
-  total?: number;
-  page?: number;
-  size?: number;
-  items: ResultsViewItem[];
-}
+export type ResultsViewPayload = z.infer<typeof payload>;
+export type ResultsViewKind = ResultsViewPayload["kind"];
+export type ResultsImageShape = z.infer<typeof imageShape>;
+export type ResultsViewMetric = z.infer<typeof metric>;
+export type ResultsViewItem = z.infer<typeof item>;
+export const resultsOutput = z.object({ view: payload.optional() });
 
 /** Returns a trimmed http(s) URL or `undefined` (drops empty strings and non-URL placeholders like Reddit's "self"/"default"). */
 export function sanitizeImageUrl(

@@ -266,6 +266,16 @@
     <div id="root"></div>
 
     <script>
+      const imageOrigins = new Set([/* approved-image-origins */]);
+      function safeImageUrl(value) {
+        if (typeof value !== "string") return null;
+        try {
+          const url = new URL(value);
+          if (url.protocol === "https:" && imageOrigins.has(url.origin) &&
+              !url.username && !url.password) return url.href;
+        } catch {}
+        return null;
+      }
       const DEFAULT_VISIBLE = 10;
       let currentView = null;
       let expanded = false;
@@ -291,6 +301,7 @@
       }
 
       window.addEventListener("message", (ev) => {
+        if (ev.source !== window.parent) return;
         const msg = ev.data;
         if (!msg || msg.jsonrpc !== "2.0") return;
 
@@ -428,7 +439,7 @@
 
       function buildThumb(item) {
         const shape = item.imageShape || "landscape";
-        const primaryUrl = safeUrl(item.imageUrl);
+        const primaryUrl = safeImageUrl(item.imageUrl);
         const fallbackLabel = initials(item.title);
         const box = document.createElement("div");
         box.className = "thumb thumb-" + shape;
@@ -444,7 +455,6 @@
         }
 
         const img = document.createElement("img");
-        img.src = primaryUrl;
         img.alt = item.title || "";
         img.loading = "lazy";
         img.referrerPolicy = "no-referrer";
@@ -456,6 +466,7 @@
             showFallback();
           }
         };
+        img.src = primaryUrl;
         box.appendChild(img);
         return box;
       }
@@ -509,15 +520,15 @@
           const topRow = document.createElement("div");
           topRow.className = "top-row";
 
-          const miniAvatarUrl = safeUrl(item.avatarUrl);
-          if (miniAvatarUrl && miniAvatarUrl !== safeUrl(item.imageUrl)) {
+          const miniAvatarUrl = safeImageUrl(item.avatarUrl);
+          if (miniAvatarUrl && miniAvatarUrl !== safeImageUrl(item.imageUrl)) {
             const av = document.createElement("img");
             av.className = "mini-avatar";
-            av.src = miniAvatarUrl;
             av.alt = "";
             av.loading = "lazy";
             av.referrerPolicy = "no-referrer";
             av.onerror = () => av.remove();
+            av.src = miniAvatarUrl;
             topRow.appendChild(av);
           }
 

@@ -1,8 +1,4 @@
-import {
-  RESEARCH_VIEWER_HTML,
-  RESEARCH_RESOURCE_URI,
-  RESEARCH_RESOURCE_CONTENT_META,
-} from "./apps/research-viewer-html";
+import { registerWidgets } from "./apps/register-widgets";
 import { McpAgent } from "agents/mcp";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { Scopes, SocialSource } from "../types/types";
@@ -23,24 +19,6 @@ import {
 import { SOCIAL_TOOL_DEFINITIONS } from "./tools/social";
 import { InsightsApiClient } from "../lib/insights-api-client";
 import { PokeyInsightsClient } from "../lib/pokey-insights-client";
-import {
-  CHART_VIEWER_HTML,
-  CHART_VIEWER_MIME_TYPE,
-  CHART_RESOURCE_URI,
-  CHART_RESOURCE_CONTENT_META,
-} from "./apps/chart-viewer-html";
-import {
-  EXPORT_VIEWER_HTML,
-  EXPORT_VIEWER_MIME_TYPE,
-  EXPORT_RESOURCE_URI,
-  EXPORT_RESOURCE_CONTENT_META,
-} from "./apps/export-viewer-html";
-import {
-  RESULTS_VIEWER_HTML,
-  RESULTS_VIEWER_MIME_TYPE,
-  RESULTS_RESOURCE_URI,
-  RESULTS_RESOURCE_CONTENT_META,
-} from "./apps/results-viewer-html";
 import { SIGNAL_TOOL_DEFINITIONS } from "./tools/signals";
 import * as instructions from "./instructions";
 import { SignalToolDefinition } from "./tools/signals/types";
@@ -58,6 +36,7 @@ import {
 import { registerResearchPrompts } from "./prompts";
 import {
   buildNewsToolRegisterConfig,
+  withStructuredFallback,
   buildSignalToolRegisterConfig,
   type ToolInputSchema,
 } from "./register-tool-config";
@@ -145,84 +124,8 @@ export class PerigonMCP extends McpAgent<Env, unknown, Props> {
     this.registerReferenceResources(capabilityReport);
     registerResearchPrompts(this.server);
 
-    // Register the shared results viewer UI resource (MCP Apps / SEP-1865).
-    // Hosts that support MCP Apps render this HTML using each tool's
-    // `structuredContent.view` payload (entity images, thumbnails, logos, avatars).
-    this.server.registerResource(
-      "perigon-results-viewer",
-      RESULTS_RESOURCE_URI,
-      { mimeType: RESULTS_VIEWER_MIME_TYPE },
-      () => ({
-        contents: [
-          {
-            uri: RESULTS_RESOURCE_URI,
-            mimeType: RESULTS_VIEWER_MIME_TYPE,
-            text: RESULTS_VIEWER_HTML,
-            _meta: RESULTS_RESOURCE_CONTENT_META,
-          },
-        ],
-      }),
-    );
-
-    if (
-      this.registeredToolNames.has("render_research_view") ||
-      this.registeredToolNames.has("list_monitors")
-    ) {
-      this.server.registerResource(
-        "perigon-research",
-        RESEARCH_RESOURCE_URI,
-        { mimeType: "text/html;profile=mcp-app" },
-        () => ({
-          contents: [
-            {
-              uri: RESEARCH_RESOURCE_URI,
-              mimeType: "text/html;profile=mcp-app",
-              text: RESEARCH_VIEWER_HTML,
-              _meta: RESEARCH_RESOURCE_CONTENT_META,
-            },
-          ],
-        }),
-      );
-    }
-
-    // ── Signal Insights tools ────────────────────────────────────────────
+    registerWidgets(this.server, this.registeredToolNames, activeSignalTools.length > 0);
     if (activeSignalTools.length === 0) return;
-
-    // Register the chart viewer UI resource (MCP Apps / SEP-1865).
-    // Hosts that support MCP Apps will render this HTML in a sandboxed iframe
-    // after signal_insights_preview_chart runs.
-    // Per SEP-1865: CSP belongs in resources/read content _meta.ui.csp.
-    this.server.registerResource(
-      "signal-insights-chart-viewer",
-      CHART_RESOURCE_URI,
-      { mimeType: CHART_VIEWER_MIME_TYPE },
-      () => ({
-        contents: [
-          {
-            uri: CHART_RESOURCE_URI,
-            mimeType: CHART_VIEWER_MIME_TYPE,
-            text: CHART_VIEWER_HTML,
-            _meta: CHART_RESOURCE_CONTENT_META,
-          },
-        ],
-      }),
-    );
-
-    this.server.registerResource(
-      "signal-insights-export-viewer",
-      EXPORT_RESOURCE_URI,
-      { mimeType: EXPORT_VIEWER_MIME_TYPE },
-      () => ({
-        contents: [
-          {
-            uri: EXPORT_RESOURCE_URI,
-            mimeType: EXPORT_VIEWER_MIME_TYPE,
-            text: EXPORT_VIEWER_HTML,
-            _meta: EXPORT_RESOURCE_CONTENT_META,
-          },
-        ],
-      }),
-    );
 
     const pokeyClient = new PokeyInsightsClient(
       this.env.POKEY_SIGNAL_INSIGHTS_BASE_URL,
@@ -241,10 +144,11 @@ export class PerigonMCP extends McpAgent<Env, unknown, Props> {
             clientInfo: this.server.server.getClientVersion(),
           }),
       );
+      const config = buildSignalToolRegisterConfig(def);
       this.server.registerTool(
         def.name,
-        buildSignalToolRegisterConfig(def),
-        def.createHandler(insightsApi, pokeyClient),
+        config,
+        withStructuredFallback(config, def.createHandler(insightsApi, pokeyClient)),
       );
     }
   }
@@ -329,10 +233,11 @@ export class PerigonMCP extends McpAgent<Env, unknown, Props> {
         }),
     );
 
+    const config = buildNewsToolRegisterConfig(definition, description);
     this.server.registerTool(
       definition.name,
-      buildNewsToolRegisterConfig(definition, description),
-      definition.createHandler(perigon),
+      config,
+      withStructuredFallback(config, definition.createHandler(perigon)),
     );
   }
 }

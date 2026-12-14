@@ -191,6 +191,23 @@ export const listMonitorsTool = {
   description:
     "List and search the authenticated user's Perigon monitors. Pass status: [ACTIVE] to show active monitors with images, latest events or briefings, and monitor update dates. Use this first to discover monitor UUIDs, inspect statuses, or find monitors by name or classification. Archived monitors are excluded unless explicitly requested.",
   parameters: listMonitorsArgs,
+  // Only the active-only filter produces cards. Other listings return text.
+  outputSchema: z.object({
+    view: z.literal("monitors"),
+    title: z.string(),
+    context: z.string(),
+    metric: z.string(),
+    rows: z.array(z.object({
+      label: z.string(),
+      group: z.string().optional(),
+      imageUrl: z.string(),
+      url: z.string(),
+      updatedAt: z.string(),
+      activity: z.string().optional(),
+      date: z.string().optional(),
+      detail: z.string(),
+    })),
+  }).partial(),
   _meta: { ui: { resourceUri: RESEARCH_RESOURCE_URI } },
   annotations: {
     readOnlyHint: true,

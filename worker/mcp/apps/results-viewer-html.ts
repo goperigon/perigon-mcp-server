@@ -1,6 +1,7 @@
-import RESULTS_VIEWER_HTML from "../ui/results-viewer.html?raw";
+import { widgetMetadata, withImagePolicy, resultImages } from "./widget-policy";
+import template from "../ui/results-viewer.html?raw";
 
-export { RESULTS_VIEWER_HTML };
+export const RESULTS_VIEWER_HTML = withImagePolicy(template, resultImages);
 
 export const RESULTS_VIEWER_MIME_TYPE = "text/html;profile=mcp-app";
 export const RESULTS_RESOURCE_URI = "ui://perigon/results-viewer";
@@ -12,11 +13,4 @@ export const RESULTS_TOOL_META = {
   },
 } as const;
 
-export const RESULTS_RESOURCE_CONTENT_META = {
-  ui: {
-    csp: {
-      resourceDomains: ["https:"],
-    },
-    prefersBorder: false,
-  },
-} as const;
+export const RESULTS_RESOURCE_CONTENT_META = widgetMetadata(resultImages);

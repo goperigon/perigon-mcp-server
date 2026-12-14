@@ -1,3 +1,4 @@
+import { widgetMetadata } from "./widget-policy";
 import EXPORT_VIEWER_HTML from "../ui/export-viewer.html?raw";
 
 export { EXPORT_VIEWER_HTML };
@@ -11,11 +12,4 @@ export const EXPORT_TOOL_META = {
   },
 } as const;
 
-export const EXPORT_RESOURCE_CONTENT_META = {
-  ui: {
-    csp: {
-      resourceDomains: [],
-    },
-    prefersBorder: false,
-  },
-} as const;
+export const EXPORT_RESOURCE_CONTENT_META = widgetMetadata([]);
