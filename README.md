@@ -34,7 +34,7 @@
 
 Endpoint: `https://mcp.perigon.io/v1/mcp`
 
-The bare URL registers the default tool set: news search, stats, monitor tools including `create_monitor`, Signal Insights, and the social tools your organization can use. Use `https://mcp.perigon.io/v1/mcp?tools=all` to also register `update_monitor` and the platform tools (watchlists, source groups, contact points). See [Choosing tools](#choosing-tools).
+The bare URL registers the default tool set: news search, stats, interactive research views, monitor creation and editing, Signal Insights, and the social tools your organization can use. Use `https://mcp.perigon.io/v1/mcp?tools=all` to also register the platform tools (watchlists, source groups, contact points). See [Choosing tools](#choosing-tools).
 
 Try it in the [playground](https://perigon.io/mcp) (requires a signed-in [Perigon dashboard](https://perigon.io) session). Human-oriented setup: [perigon.io/docs/api/mcp](https://perigon.io/docs/api/mcp). **Install with an agent:** pass [perigon.io/mcp.md](https://perigon.io/mcp.md) to your AI client and follow the steps (OAuth sign-in, no API key in chat).
 
@@ -186,8 +186,8 @@ https://mcp.perigon.io/v1/mcp?tools=all
 - Comma-separated tool names, profile aliases, or a mix.
 - A filter replaces the default set rather than adding to it: `?tools=update_monitor` registers only `update_monitor`. Combine profiles and names to keep more, for example `?tools=research,monitoring`.
 - The filter intersects with what your credentials allow (API key scopes or your org’s MCP access for OAuth). It cannot expand access.
-- Omit the parameter or pass an empty value → default set. Opt-in tools (`update_monitor` and the platform tools) stay off unless requested, which keeps the tool list smaller.
-- Pass `all` → scope-allowed default tools plus every opt-in catalogue tool (`update_monitor`, platform helpers, `get_source_by_id`, `get_top_topics`, `get_story_stats`, and the rest). Scope-gated search tools still require the matching permission.
+- Omit the parameter or pass an empty value → default set. Opt-in tools (such as watchlists) stay off unless requested, which keeps the tool list smaller.
+- Pass `all` → scope-allowed default tools plus every opt-in catalogue tool (platform helpers, `get_source_by_id`, `get_top_topics`, `get_story_stats`, and the rest). Scope-gated search tools still require the matching permission.
 - Unknown names are dropped. If every name is unknown, the default set is used.
 
 | Profile | Tools |
@@ -271,12 +271,12 @@ Always on for any valid key. Prefer these over counting search results by hand.
 
 | Tool | Availability | Description |
 |------|--------------|-------------|
-| `render_research_view` | Opt-in | Render retrieved evidence as interactive timelines, journalist cards, share-of-voice bars, trends, story clusters and geographic distributions. Included in the research profile. |
+| `render_research_view` | Default | Render retrieved evidence as interactive timelines, journalist cards, share-of-voice bars, trends, story clusters and geographic distributions. Included in the research profile. |
 | `get_api_access` | Default | This key's scopes, organization, credit balance or request quota, and entitlement behavior. Does not count against credits or quota. Call once per session, or after a 403. |
 
 #### Monitors
 
-Read tools and `create_monitor` are default. `update_monitor` is opt-in because it repeats the large shared monitor schema.
+All monitor tools are available by default.
 
 | Tool | Availability | Description |
 |------|--------------|-------------|
@@ -287,7 +287,7 @@ Read tools and `create_monitor` are default. `update_monitor` is opt-in because 
 | `get_monitor_summaries` | Default | Rolling AI-generated monitor summary history. |
 | `set_monitor_status` | Default | Activate, pause, or archive a monitor. Archiving cannot be reversed through the public API. |
 | `create_monitor` | Default | Create a DRAFT or ACTIVE monitor. Defaults to DRAFT. Tracks news and, for organizations with social access, X, Reddit, LinkedIn, Instagram, TikTok, Podcasts, or YouTube. |
-| `update_monitor` | Opt-in | Partial update; omitted fields are preserved. |
+| `update_monitor` | Default | Partial update; omitted fields are preserved. |
 
 EVENT and MENTIONS monitors need a `dataSchema` field named `eventType` (STRING or ENUM, required, not nullable) that names each event's category. If you omit it, the server adds a required STRING `eventType`. If you include it, the server marks it required and non-nullable. Any other type is rejected before the request is sent.
 
@@ -448,6 +448,6 @@ Maintained by the Perigon team.
 
 ### Interactive research views
 
-Use the research profile or tools=all to expose `render_research_view`. Fetch evidence first, then render a timeline, journalist cards, share-of-voice bars, trend series, story clusters or geographic bars. The view filters and sorts up to 200 supplied rows without additional API requests. All results also include a text fallback. PR research, competitive intelligence, market research and media-analysis skills are bundled in the marketplace package.
+`render_research_view` is available by default and in the research profile. Fetch evidence first, then render a timeline, journalist cards, share-of-voice bars, trend series, story clusters or geographic bars. The view filters and sorts up to 200 supplied rows without additional API requests. All results also include a text fallback. PR research, competitive intelligence, market research and media-analysis skills are bundled in the marketplace package.
 
 To preview your active monitors locally, run `bun run scripts/capture-research-preview.ts --include-monitors`, import `.local/research-preview-private.json` in the preview, and select **Active monitors**. This optional snapshot contains your authenticated monitor data and should stay local.

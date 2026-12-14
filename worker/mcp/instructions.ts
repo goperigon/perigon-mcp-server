@@ -157,12 +157,6 @@ Follow returned pagination tokens with unchanged filters (cursor for X/Reddit/Li
 `
     : "No social tools are registered in this session.\n";
 
-  const updateMonitorHint =
-    activeTools.has(createMonitorTool.name) &&
-    !activeTools.has(updateMonitorTool.name)
-      ? `- \`${updateMonitorTool.name}\` is not registered in this session. To edit an existing monitor's configuration, the client must reconnect with \`?tools=all\`.\n`
-      : "";
-
   const unavailableLines: string[] = [];
   if (accessContext?.allowedSocialSources) {
     const allowed = new Set(accessContext.allowedSocialSources);
@@ -258,7 +252,6 @@ ${bullet([getMonitorEventsTool], "structured EVENT/MENTIONS output with extracte
 ${bullet([getMonitorNewslettersTool], "scheduled TOPIC briefings with markdown content and citations.")}\
 ${bullet([getMonitorSummariesTool], "rolling AI-generated summary history.")}\
 ${bullet([createMonitorTool, updateMonitorTool, setMonitorStatusTool], "create, edit, and change status. Create as DRAFT unless asked to activate; ARCHIVED cannot be reversed.")}\
-${updateMonitorHint}\
 ${signalSection}${unavailableSection}
 ## Rules
 

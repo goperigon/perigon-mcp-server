@@ -163,6 +163,7 @@ destructiveHint: true — ACTIVE monitors can deliver notifications to configure
 openWorldHint: true — Can start monitoring public news and deliver notifications to configured recipients.
 
 update_monitor
+Availability: Default in 0.2.1. Existing write permissions still apply.
 Behavior: Partially update a Perigon monitor's configuration. Omitted fields remain unchanged; query, schema, schedules, entity groups, and contact points are complete replacements when provided. Use set_monitor_status for lifecycle changes.
 readOnlyHint: false — Updates an existing monitor configuration.
 destructiveHint: true — Can overwrite existing configuration and change active notification behavior.
@@ -340,6 +341,7 @@ idempotentHint: false — Repeated requests consume social quota; live results m
 Prepared from source; not a live behavior test.
 
 render_research_view
+Availability: Default in 0.2.1.
 Read-only presentation of supplied research data, with no upstream requests or persistence. readOnlyHint=true, destructiveHint=false, openWorldHint=false, idempotentHint=true. External citations are displayed as links; the tool itself does not open them. The viewer may load supplied HTTPS article thumbnails and journalist profile images, without a referrer, consistent with the existing results viewer image policy. It does not fetch research data. Missing or failed images fall back to initials. Data provenance is supplied by the caller, not independently verified by the renderer.
 
 Sentiment trends accept optional observed sentimentCounts (positive, neutral, negative, unclassified) per date. The UI offers percentage-only horizontal stacked bars with counts in hover details; unclassified is excluded from share. Legacy scores are not converted into category counts. No new data is fetched.

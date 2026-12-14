@@ -15,11 +15,23 @@ describe("resolveAdvertisedNewsToolsForRequest", () => {
     expect(tools).toContain("update_monitor");
   });
 
-  test("request without a tools filter advertises create_monitor but not update_monitor", () => {
+  test("request without a tools filter advertises monitor edits and research rendering", () => {
     const tools = resolveAdvertisedNewsToolsForRequest(MCP_ENDPOINT, NO_SCOPES);
     expect(tools).toContain("create_monitor");
-    expect(tools).not.toContain("update_monitor");
+    expect(tools).toContain("update_monitor");
+    expect(tools).toContain("render_research_view");
+    expect(tools).not.toContain("watchlists");
+    expect(tools).not.toContain("search_news_stories");
     expect(tools).toContain("list_monitors");
+  });
+
+  test("research selection retains rendering and excludes monitor edits", () => {
+    const tools = resolveAdvertisedNewsToolsForRequest(
+      `${MCP_ENDPOINT}?tools=research`,
+      NO_SCOPES,
+    );
+    expect(tools).toContain("render_research_view");
+    expect(tools).not.toContain("update_monitor");
   });
 
   test("?tools=monitoring advertises monitor write tools without explicit all", () => {
