@@ -11,11 +11,13 @@
           14px/1.5 var(--font-sans, system-ui),
           sans-serif;
         color-scheme: light dark;
-        --bg: light-dark(#fbfbf9, #1f1f1f);
-        --fg: light-dark(#121212, #fff);
-        --muted: light-dark(#44403c, #c1c1c1);
+        --bg: light-dark(#fbfbf9, #121212);
+        --fg: light-dark(#111114, #f6f6f6);
+        --card: light-dark(#fff, #19191a);
+        --mono: var(--font-mono, ui-monospace), SFMono-Regular, Menlo, monospace;
+        --muted: light-dark(#53555c, #bdbec2);
         --accent: light-dark(#227c9d, #f9c035);
-        --line: light-dark(#deded9, #444);
+        --line: light-dark(#e1e3e6, #353538);
         --map-land: light-dark(#e2e5e4, #3a4144);
       }
       * {
@@ -25,15 +27,14 @@
         margin: 0;
         background: var(--bg);
         color: var(--fg);
-        padding: 24px;
       }
-      header {
-        padding-bottom: 0;
+      .panel {
+        padding: 18px 20px;
       }
       .brand {
         display: flex;
         align-items: center;
-        gap: 10px;
+        justify-content: space-between;
         color: var(--fg);
         font-family: system-ui, sans-serif;
         font-size: 16px;
@@ -42,34 +43,53 @@
       .brand-logo {
         display: inline-flex;
         align-items: center;
-        gap: 8px;
+        gap: 6px;
         flex-shrink: 0;
       }
       .brand-mark {
-        width: 26px;
-        height: 26px;
+        width: 22px;
+        height: 22px;
       }
       .brand-wordmark {
-        width: 67px;
+        width: 58px;
         height: auto;
       }
       h1 {
         font-family: var(--font-sans, system-ui), sans-serif;
-        font-weight: 700;
-        font-size: 26px;
+        font-weight: 600;
+        font-size: 20px;
         letter-spacing: -0.025em;
         line-height: 1.2;
-        margin: 20px 0 0;
+        margin: 10px 0 0;
         overflow-wrap: anywhere;
       }
       h2,
       details summary {
         font-family: var(--font-sans, system-ui), sans-serif;
       }
+      #results > h2,
+      #results > section > h2 {
+        font-size: 17px;
+        line-height: 1.3;
+        margin: 12px 0 6px;
+      }
       #context {
-        font-size: 13px;
-        line-height: 1.6;
+        overflow-wrap: anywhere;
+        font-size: 12px;
+        line-height: 1.4;
+        margin: 4px 0 0;
         max-width: 78ch;
+      }
+      #context .preview-wrap { margin: 0; }
+      #context .preview-text:not(.expanded) {
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+      }
+      #context .preview-toggle {
+        border: 0;
+        padding: 2px 0;
+        margin: 0;
+        color: var(--accent);
       }
       td,
       .meta,
@@ -94,8 +114,7 @@
         color: var(--muted);
         opacity: 0.8;
       }
-      .item,
-      td {
+      .item {
         overflow-wrap: anywhere;
       }
       p {
@@ -103,10 +122,11 @@
         color: var(--muted);
       }
       .controls {
+        position: relative;
         display: flex;
-        gap: 10px;
+        gap: 8px;
         flex-wrap: wrap;
-        margin: 16px 0 18px;
+        margin: 10px 0;
       }
       input,
       select,
@@ -118,7 +138,21 @@
         border-radius: 8px;
         padding: 8px 12px;
       }
+      .controls > svg {
+        position: absolute;
+        left: 12px;
+        top: 12px;
+        width: 16px;
+        height: 16px;
+        color: var(--muted);
+        pointer-events: none;
+      }
+      #filter, .sort-trigger {
+        background: var(--card);
+        border-radius: 10px;
+      }
       input {
+        padding-left: 36px;
         flex: 1;
         min-width: 140px;
       }
@@ -140,13 +174,24 @@
       .sort-trigger svg { width: 18px; height: 18px; }
       .sort-menu { position: absolute; right: 0; top: calc(100% + 8px); width: 196px; padding: 6px; border: 1px solid var(--line); border-radius: 12px; background: light-dark(#fff, #292929); box-shadow: 0 8px 28px #0003; z-index: 10; }
       .sort-menu[hidden] { display: none; }
+      .controls:has(.sort-menu:not([hidden])) ~ #results { min-height: 182px; }
       .sort-menu button { width: 100%; display: flex; align-items: center; justify-content: space-between; border: 0; background: transparent; padding: 9px 10px; border-radius: 7px; font-size: 13px; text-align: left; }
       .sort-menu button:hover, .sort-menu button:focus { background: light-dark(#f1f1ee, #383838); }
       .sort-menu button[aria-checked="true"]::after { content: "✓"; color: var(--accent); }
-      .scroll {
+      #results {
+        max-height: 320px;
         overflow: auto;
-        max-height: 480px;
+        overflow-wrap: anywhere;
+        scrollbar-width: thin;
       }
+      #results:focus-visible {
+        outline-width: 1px;
+      }
+      #results > :first-child { margin-top: 0; }
+      #results > :last-child { margin-bottom: 0; }
+      .scroll { overflow-x: auto; }
+      details { margin-top: 8px; font-size: 12px; }
+      details summary { color: var(--muted); }
       table {
         width: 100%;
         border-collapse: collapse;
@@ -154,9 +199,10 @@
       }
       th,
       td {
-        padding: 12px;
+        padding: 8px 10px;
         border-bottom: 1px solid var(--line);
         vertical-align: top;
+        white-space: nowrap;
       }
       th {
         position: sticky;
@@ -170,7 +216,7 @@
       }
       .item {
         border-bottom: 1px solid var(--line);
-        padding: 14px 0;
+        padding: 8px 0;
       }
       .item h2 {
         font-size: 16px;
@@ -181,38 +227,62 @@
         color: var(--muted);
       }
       .bar {
-        height: 12px;
+        height: 8px;
         background: var(--accent);
-        border-radius: 3px;
+        border-radius: 4px;
         min-width: 0;
       }
       .track {
-        background: color-mix(in srgb, var(--accent) 12%, transparent);
-        margin: 8px 0;
+        background: light-dark(#e8e9e8, #2c2c2f);
+        border-radius: 4px;
+        margin: 6px 0 0;
       }
       .value {
-        flex-shrink: 0;
-        white-space: nowrap;
-        font-variant-numeric: tabular-nums;
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        flex-wrap: wrap;
+        font: 600 13px var(--mono);
       }
-      .bar-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; margin-bottom: 8px; }
-      .bar-heading h2 { margin: 0; overflow-wrap: anywhere; min-width: 0; flex: 1; }
+      .value small {
+        color: var(--muted);
+        font: 12px var(--font-sans, system-ui), sans-serif;
+      }
+      .bar-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap; }
+      .bar-heading h2 { margin: 0; overflow-wrap: anywhere; min-width: 0; flex: 1 0 min(120px, 100%); font-size: 15px; font-weight: 600; }
+      .bar-heading .meta { font-weight: 400; }
       svg.research-plot {
         display: block;
         width: 100%;
         height: auto;
       }
-      .journalist-grid {
+      .map-panel svg { max-height: 196px; }
+      #results > section:first-child > h2:first-child { margin-top: 0; }
+      @media (min-width: 600px) {
+        #results:has(.map-panel) {
+          display: grid;
+          grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+          gap: 16px;
+          align-items: start;
+        }
+        #results > .ranking > h2 { margin-top: 0; }
+        .map-panel { position: sticky; top: 0; }
+      }
+      .journalist-grid,
+      .story-grid {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
-        gap: 14px;
-        margin-top: 18px;
+        gap: 8px;
       }
       .journalist-card {
-        --accent: light-dark(#227c9d, #34b3e2);
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        background: var(--card);
+        font-size: 13px;
         border: 1px solid var(--line);
-        border-radius: 16px;
-        padding: 18px;
+        border-radius: 14px;
+        padding: 12px;
         min-width: 0;
         overflow-wrap: anywhere;
       }
@@ -221,19 +291,22 @@
         align-items: center;
         gap: 12px;
       }
+      .journalist-card p, .journalist-card .preview-wrap { margin: 0; }
       .journalist-heading h2 {
         margin: 0;
-        font-size: 16px;
+        font-size: 15px;
+        font-weight: 600;
       }
       .journalist-avatar {
         position: relative;
         display: grid;
         place-items: center;
-        width: 48px;
-        height: 48px;
+        width: 40px;
+        height: 40px;
         flex-shrink: 0;
-        border-radius: 50%;
-        background: color-mix(in srgb, var(--accent) 15%, var(--bg));
+        border-radius: 10px;
+        border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+        background: color-mix(in srgb, var(--accent) 9%, var(--bg));
         color: var(--accent);
         font-weight: 650;
         overflow: hidden;
@@ -244,23 +317,34 @@
         height: 100%;
         object-fit: cover;
       }
-      .journalist-card .metric {
-        font-variant-numeric: tabular-nums;
-        font-size: 13px;
+      .card-footer, .metric {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 4px 6px;
+        font-size: 12px;
         color: var(--muted);
       }
+      .card-footer {
+        margin-top: auto;
+        padding-top: 7px;
+        border-top: 1px solid var(--line);
+      }
+      .card-footer a, .monitor-card time { margin-left: auto; }
+      .card-footer svg { width: 14px; height: 14px; }
+      .metric strong { font: 600 13px var(--mono); color: var(--fg); }
       .article-list {
-        margin-top: 20px;
+        margin-top: 12px;
         border: 1px solid var(--line);
         border-radius: 16px;
         overflow: hidden;
       }
       .article-card {
         display: flex;
-        gap: 16px;
-        padding: 18px;
+        gap: 12px;
+        padding: 12px;
         align-items: flex-start;
-        background: light-dark(#fff, #232323);
+        background: var(--card);
       }
       .article-card + .article-card {
         border-top: 1px dashed var(--line);
@@ -298,7 +382,7 @@
       .article-copy h2 {
         font-size: 15px;
         line-height: 1.4;
-        margin: 0 0 6px;
+        margin: 0 0 4px;
         font-weight: 600;
       }
       .article-copy h2 a {
@@ -308,18 +392,70 @@
       .article-copy h2 a:hover {
         text-decoration: underline;
       }
+      .monitor-list {
+        display: grid;
+        gap: 8px;
+      }
       .monitor-card {
         position: relative;
+        min-width: 0;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 10px 12px;
+        background: var(--card);
       }
-      .monitor-card h2 a::after {
+      .monitor-card:has(a):hover { border-color: var(--muted); }
+      .monitor-heading {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .monitor-heading h2 { margin: 0; font: 600 15px/1.3 var(--font-sans, system-ui), sans-serif; }
+      .monitor-heading a { color: inherit; text-decoration: none; }
+      .monitor-heading a::after { content: ""; position: absolute; inset: 0; }
+      .monitor-heading a:focus-visible::after {
+        outline: 2px solid var(--accent);
+        outline-offset: -2px;
+        border-radius: 14px;
+      }
+      .monitor-card .preview-toggle { position: relative; z-index: 1; }
+      .monitor-card .card-footer { margin-top: 8px; }
+      .monitor-card time { font: 11px var(--mono); }
+      .monitor-image:empty { display: none; }
+      .monitor-image img {
+        display: block;
+        width: 26px;
+        height: 26px;
+        border-radius: 6px;
+        object-fit: cover;
+      }
+      .monitor-card:has(.monitor-image img) { padding-block: 7px; }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 3px 6px;
+        color: var(--accent);
+        background: color-mix(in srgb, currentColor 8%, transparent);
+        border: 1px solid color-mix(in srgb, currentColor 17%, transparent);
+        border-radius: 6px;
+        font: 500 10.5px/1.1 var(--mono);
+        text-transform: uppercase;
+        letter-spacing: .045em;
+      }
+      .monitor-heading .badge { margin-left: auto; }
+      .brand .badge, .monitor-heading .badge {
+        color: light-dark(#525252, #c4c4c4);
+        background: light-dark(#f5f5f5, #262626);
+        border-color: light-dark(#dedede, #404040);
+      }
+      .brand .badge::before {
         content: "";
-        position: absolute;
-        z-index: 1;
-        inset: 0;
-      }
-      .monitor-card h2 a:focus-visible::after {
-        outline: 3px solid var(--accent);
-        outline-offset: -3px;
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: currentColor;
+        box-shadow: 0 0 0 2px color-mix(in srgb, currentColor 22%, transparent);
       }
       .article-meta {
         display: flex;
@@ -343,7 +479,10 @@
         overflow: visible;
       }
       .preview-wrap {
-        margin: 8px 0 0;
+        margin: 6px 0 0;
+      }
+      .preview-wrap p {
+        margin: 0;
       }
       .preview-toggle {
         margin-top: 6px;
@@ -355,12 +494,12 @@
         font-size: 13px;
         line-height: 1.5;
         color: var(--muted);
-        margin: 8px 0 0;
+        margin: 6px 0 0;
       }
       @media (max-width: 440px) {
         .article-card {
-          gap: 12px;
-          padding: 14px;
+          gap: 10px;
+          padding: 10px;
         }
         .article-thumbnail {
           width: 64px;
@@ -376,22 +515,16 @@
       .sentiment-legend span {
         white-space: nowrap;
       }
-      .story-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
-        gap: 16px;
-        margin-top: 20px;
-      }
       .story-card {
         display: flex;
         flex-direction: column;
         overflow: hidden;
         border: 1px solid var(--line);
         border-radius: 14px;
-        background: light-dark(#fff, #232323);
+        background: var(--card);
       }
       .story-media {
-        height: 144px;
+        height: 100px;
         position: relative;
         background: linear-gradient(
           135deg,
@@ -416,11 +549,14 @@
         object-fit: cover;
       }
       .story-body {
-        padding: 16px;
+        padding: 12px;
         flex: 1;
         display: flex;
         flex-direction: column;
-        gap: 10px;
+        gap: 6px;
+      }
+      .story-body .preview-wrap {
+        margin-top: 0;
       }
       .story-body h2 {
         margin: 0;
@@ -439,19 +575,10 @@
         font-size: 13px;
         color: var(--muted);
       }
-      .story-footer {
-        margin-top: auto;
-        padding-top: 12px;
-        border-top: 1px solid var(--line);
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-        font-size: 12px;
-        color: var(--muted);
-        font-variant-numeric: tabular-nums;
-      }
+      .story-body .badge { align-self: flex-start; }
+      .story-body time { margin-left: auto; }
       .empty {
-        padding: 32px 0;
+        padding: 20px 0;
         text-align: center;
       }
       details summary {
@@ -470,18 +597,20 @@
       }
       .count {
         font-size: 12px;
-        margin-top: 16px;
+        margin: 8px 0 0;
       }
+      #count:empty, #status:empty { display: none; }
       #status {
         color: var(--muted);
       }
       @media (max-width: 480px) {
-        body {
+        .panel {
           padding: 16px;
         }
-        h1 {
-          font-size: 20px;
-        }
+        #results { max-height: 304px; }
+        .monitor-heading { gap: 6px; }
+        .monitor-card { padding: 10px; }
+        .monitor-card time { font-size: 10.5px; }
         th,
         td {
           padding: 8px;
@@ -490,113 +619,123 @@
     </style>
   </head>
   <body>
-    <header>
-      <div class="brand">
-        <span class="brand-logo" role="img" aria-label="Perigon"
-          ><svg
-            class="brand-mark"
-            aria-hidden="true"
-            width="40"
-            height="40"
-            viewBox="0 0 40 40"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            <g clip-path="url(#clip0_22285_205986)">
+    <div class="panel">
+      <header>
+        <div class="brand">
+          <span class="brand-logo" role="img" aria-label="Perigon"
+            ><svg
+              class="brand-mark"
+              aria-hidden="true"
+              width="40"
+              height="40"
+              viewBox="0 0 40 40"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <g clip-path="url(#clip0_22285_205986)">
+                <path
+                  d="M0 15C0 6.71573 6.71573 0 15 0H25C33.2843 0 40 6.71573 40 15V25C40 33.2843 33.2843 40 25 40H15C6.71573 40 0 33.2843 0 25V15Z"
+                  fill="#F9C035"
+                />
+                <path
+                  fill-rule="evenodd"
+                  clip-rule="evenodd"
+                  d="M20.1416 10C16.0035 10 9.00024 10.8877 9.00024 14.2145C9.00024 14.5519 9.07354 14.8638 9.20731 15.1527L9.79887 16.93C10.0847 17.8696 12.6939 18.9045 17.6266 20.0347V21.3045C14.0708 20.7904 11.7569 20.2194 10.685 19.5916L11.1052 20.8539C11.741 21.7353 13.9149 22.5042 17.6266 23.1608V24.435C14.706 24.0516 12.782 23.6082 11.8545 23.1048L12.1846 24.0966C12.5954 24.8224 14.4094 25.5971 17.6266 26.4208V27.6979C15.2633 27.3148 13.7186 26.9234 12.9926 26.5236L13.3553 27.6128C14.5169 29.1597 16.678 29.9555 19.8384 30C20.0051 30.0023 20.1419 29.8635 20.1442 29.69C20.1442 29.6886 20.1442 29.6872 20.1442 29.6857V15.6257C20.1442 15.4522 20.0091 15.3115 19.8425 15.3115C19.8048 15.3115 19.7675 15.3188 19.7324 15.3332C18.2178 15.9518 16.3373 16.0371 14.0908 15.589C13.2317 15.3742 12.5584 15.1311 12.0694 14.8986C12.0604 14.894 12.0526 14.8894 12.0428 14.8849C11.3164 14.5381 11.0883 14.1579 11.6649 13.7441C12.7957 13.0731 15.6064 12.1891 20.1416 12.1891C25.4583 12.1891 28.8937 13.731 28.8937 16.117C28.8937 18.1998 25.6361 19.2846 22.1933 19.5916C21.3274 19.5916 21.468 20.0347 21.468 20.8539C21.468 21.2988 21.468 21.6808 22.1933 21.6808C26.8176 21.2535 31.0002 19.455 31.0002 16.117C31.0002 12.3438 26.8395 10 20.1416 10Z"
+                  fill="#121212"
+                />
+              </g>
+              <defs>
+                <clipPath id="clip0_22285_205986">
+                  <rect width="40" height="40" fill="white" />
+                </clipPath>
+              </defs></svg
+            ><svg
+              class="brand-wordmark"
+              aria-hidden="true"
+              width="68"
+              height="20"
+              viewBox="0 0 68 20"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+            >
               <path
-                d="M0 15C0 6.71573 6.71573 0 15 0H25C33.2843 0 40 6.71573 40 15V25C40 33.2843 33.2843 40 25 40H15C6.71573 40 0 33.2843 0 25V15Z"
-                fill="#F9C035"
+                fill-rule="evenodd"
+                clip-rule="evenodd"
+                d="M0 18.7775V4.23346H2.391L2.392 5.20046C3.086 4.42146 4.057 3.99646 5.314 3.99646C8.201 3.99646 9.618 6.46846 9.618 9.58746C9.618 12.7055 8.201 15.1775 5.314 15.1775C4.057 15.1775 3.087 14.7525 2.391 13.9725V18.7775H0ZM2.391 8.73546V10.4385C2.391 11.2275 2.607 11.9115 3.033 12.3955C3.45 12.8695 4.068 13.1425 4.859 13.1425C6.158 13.1425 7.128 12.3465 7.128 11.1515V8.02246C7.128 6.82746 6.158 6.03046 4.859 6.03046C4.068 6.03046 3.45 6.30446 3.033 6.77846C2.607 7.26246 2.391 7.94646 2.391 8.73546Z"
+                fill="currentColor"
               />
               <path
                 fill-rule="evenodd"
                 clip-rule="evenodd"
-                d="M20.1416 10C16.0035 10 9.00024 10.8877 9.00024 14.2145C9.00024 14.5519 9.07354 14.8638 9.20731 15.1527L9.79887 16.93C10.0847 17.8696 12.6939 18.9045 17.6266 20.0347V21.3045C14.0708 20.7904 11.7569 20.2194 10.685 19.5916L11.1052 20.8539C11.741 21.7353 13.9149 22.5042 17.6266 23.1608V24.435C14.706 24.0516 12.782 23.6082 11.8545 23.1048L12.1846 24.0966C12.5954 24.8224 14.4094 25.5971 17.6266 26.4208V27.6979C15.2633 27.3148 13.7186 26.9234 12.9926 26.5236L13.3553 27.6128C14.5169 29.1597 16.678 29.9555 19.8384 30C20.0051 30.0023 20.1419 29.8635 20.1442 29.69C20.1442 29.6886 20.1442 29.6872 20.1442 29.6857V15.6257C20.1442 15.4522 20.0091 15.3115 19.8425 15.3115C19.8048 15.3115 19.7675 15.3188 19.7324 15.3332C18.2178 15.9518 16.3373 16.0371 14.0908 15.589C13.2317 15.3742 12.5584 15.1311 12.0694 14.8986C12.0604 14.894 12.0526 14.8894 12.0428 14.8849C11.3164 14.5381 11.0883 14.1579 11.6649 13.7441C12.7957 13.0731 15.6064 12.1891 20.1416 12.1891C25.4583 12.1891 28.8937 13.731 28.8937 16.117C28.8937 18.1998 25.6361 19.2846 22.1933 19.5916C21.3274 19.5916 21.468 20.0347 21.468 20.8539C21.468 21.2988 21.468 21.6808 22.1933 21.6808C26.8176 21.2535 31.0002 19.455 31.0002 16.117C31.0002 12.3438 26.8395 10 20.1416 10Z"
-                fill="#121212"
+                d="M15.92 15.467C14.671 15.467 13.675 15.084 12.928 14.419C11.826 13.439 11.26 11.83 11.26 9.87701C11.26 6.59501 12.975 4.28601 15.92 4.28601C17.16 4.28601 18.146 4.65801 18.885 5.28301C19.983 6.21001 20.541 7.70701 20.541 9.42101V10.676H13.75V11.441C13.75 12.72 14.834 13.432 15.94 13.432C17.043 13.432 17.969 12.897 18.072 11.692L18.096 11.413H20.488L20.461 11.743C20.269 14.063 18.241 15.467 15.92 15.467ZM18.091 8.64101V8.39201C18.091 7.09301 17.08 6.32001 15.92 6.32001C14.761 6.32001 13.75 7.09301 13.75 8.39201V8.64101H18.091Z"
+                fill="currentColor"
               />
-            </g>
-            <defs>
-              <clipPath id="clip0_22285_205986">
-                <rect width="40" height="40" fill="white" />
-              </clipPath>
-            </defs></svg
-          ><svg
-            class="brand-wordmark"
-            aria-hidden="true"
-            width="68"
-            height="20"
-            viewBox="0 0 68 20"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
+              <path
+                fill-rule="evenodd"
+                clip-rule="evenodd"
+                d="M22.6211 4.52295H28.0801V6.67695H25.0111V15.2289H22.6211V4.52295Z"
+                fill="currentColor"
+              />
+              <path
+                d="M32.9511 4.52393H30.5601V15.2299H32.9511V4.52393Z"
+                fill="currentColor"
+              />
+              <path d="M33.1052 0H30.4102V2.695H33.1052V0Z" fill="currentColor" />
+              <path
+                fill-rule="evenodd"
+                clip-rule="evenodd"
+                d="M40.3391 19.993C38.0831 19.993 36.0601 19.156 35.7411 16.558L35.6991 16.217H38.0951L38.1281 16.485C38.2481 17.479 39.0601 17.959 40.2601 17.959C40.8761 17.959 41.4691 17.795 41.9041 17.407C42.3401 17.02 42.6091 16.413 42.6091 15.551L42.6081 14.267C41.9201 15.044 40.9661 15.467 39.7261 15.467C36.8181 15.467 35.3831 12.995 35.3831 9.87701C35.3831 6.75801 36.7991 4.28601 39.6861 4.28601C40.9291 4.28601 41.9081 4.71201 42.6091 5.49401V4.52301H45.0001V14.727C45.0001 16.981 44.3931 18.286 43.5261 19.035C42.6511 19.792 41.4921 19.993 40.3391 19.993ZM42.6091 10.728V9.02501C42.6091 8.23601 42.3931 7.55201 41.9671 7.06801C41.5501 6.59401 40.9321 6.32001 40.1421 6.32001C38.8591 6.32001 37.8721 7.11701 37.8721 8.31201V11.441C37.8721 12.636 38.8591 13.432 40.1421 13.432C40.9321 13.432 41.5501 13.159 41.9671 12.685C42.3931 12.201 42.6091 11.517 42.6091 10.728Z"
+                fill="currentColor"
+              />
+              <path
+                fill-rule="evenodd"
+                clip-rule="evenodd"
+                d="M51.724 15.467C50.412 15.467 49.377 15.085 48.604 14.423C47.459 13.442 46.885 11.832 46.885 9.87701C46.885 7.92101 47.459 6.31101 48.604 5.33001C49.377 4.66801 50.412 4.28601 51.724 4.28601C53.035 4.28601 54.07 4.66801 54.843 5.33001C55.988 6.31101 56.562 7.92101 56.562 9.87701C56.562 11.832 55.988 13.442 54.843 14.423C54.07 15.085 53.035 15.467 51.724 15.467ZM54.072 11.441V8.31201C54.072 7.09601 52.975 6.32001 51.724 6.32001C50.473 6.32001 49.375 7.09601 49.375 8.31201V11.441C49.375 12.657 50.473 13.432 51.724 13.432C52.975 13.432 54.072 12.657 54.072 11.441Z"
+                fill="currentColor"
+              />
+              <path
+                fill-rule="evenodd"
+                clip-rule="evenodd"
+                d="M64.9781 8.39201C64.9781 7.62001 64.8561 7.01401 64.4471 6.66101C64.1821 6.43201 63.8031 6.32001 63.2841 6.32001C61.9791 6.32001 61.0741 7.45601 61.0741 9.02501V15.229H58.6821V4.52301H61.0741V5.44401C61.6911 4.71401 62.5611 4.28601 63.7791 4.28601C64.8501 4.28601 65.7431 4.57901 66.3731 5.21201C66.9951 5.83701 67.3701 6.80401 67.3701 8.19401V15.229H64.9781V8.39201Z"
+                fill="currentColor"
+              /></svg></span
           >
-            <path
-              fill-rule="evenodd"
-              clip-rule="evenodd"
-              d="M0 18.7775V4.23346H2.391L2.392 5.20046C3.086 4.42146 4.057 3.99646 5.314 3.99646C8.201 3.99646 9.618 6.46846 9.618 9.58746C9.618 12.7055 8.201 15.1775 5.314 15.1775C4.057 15.1775 3.087 14.7525 2.391 13.9725V18.7775H0ZM2.391 8.73546V10.4385C2.391 11.2275 2.607 11.9115 3.033 12.3955C3.45 12.8695 4.068 13.1425 4.859 13.1425C6.158 13.1425 7.128 12.3465 7.128 11.1515V8.02246C7.128 6.82746 6.158 6.03046 4.859 6.03046C4.068 6.03046 3.45 6.30446 3.033 6.77846C2.607 7.26246 2.391 7.94646 2.391 8.73546Z"
-              fill="currentColor"
-            />
-            <path
-              fill-rule="evenodd"
-              clip-rule="evenodd"
-              d="M15.92 15.467C14.671 15.467 13.675 15.084 12.928 14.419C11.826 13.439 11.26 11.83 11.26 9.87701C11.26 6.59501 12.975 4.28601 15.92 4.28601C17.16 4.28601 18.146 4.65801 18.885 5.28301C19.983 6.21001 20.541 7.70701 20.541 9.42101V10.676H13.75V11.441C13.75 12.72 14.834 13.432 15.94 13.432C17.043 13.432 17.969 12.897 18.072 11.692L18.096 11.413H20.488L20.461 11.743C20.269 14.063 18.241 15.467 15.92 15.467ZM18.091 8.64101V8.39201C18.091 7.09301 17.08 6.32001 15.92 6.32001C14.761 6.32001 13.75 7.09301 13.75 8.39201V8.64101H18.091Z"
-              fill="currentColor"
-            />
-            <path
-              fill-rule="evenodd"
-              clip-rule="evenodd"
-              d="M22.6211 4.52295H28.0801V6.67695H25.0111V15.2289H22.6211V4.52295Z"
-              fill="currentColor"
-            />
-            <path
-              d="M32.9511 4.52393H30.5601V15.2299H32.9511V4.52393Z"
-              fill="currentColor"
-            />
-            <path d="M33.1052 0H30.4102V2.695H33.1052V0Z" fill="currentColor" />
-            <path
-              fill-rule="evenodd"
-              clip-rule="evenodd"
-              d="M40.3391 19.993C38.0831 19.993 36.0601 19.156 35.7411 16.558L35.6991 16.217H38.0951L38.1281 16.485C38.2481 17.479 39.0601 17.959 40.2601 17.959C40.8761 17.959 41.4691 17.795 41.9041 17.407C42.3401 17.02 42.6091 16.413 42.6091 15.551L42.6081 14.267C41.9201 15.044 40.9661 15.467 39.7261 15.467C36.8181 15.467 35.3831 12.995 35.3831 9.87701C35.3831 6.75801 36.7991 4.28601 39.6861 4.28601C40.9291 4.28601 41.9081 4.71201 42.6091 5.49401V4.52301H45.0001V14.727C45.0001 16.981 44.3931 18.286 43.5261 19.035C42.6511 19.792 41.4921 19.993 40.3391 19.993ZM42.6091 10.728V9.02501C42.6091 8.23601 42.3931 7.55201 41.9671 7.06801C41.5501 6.59401 40.9321 6.32001 40.1421 6.32001C38.8591 6.32001 37.8721 7.11701 37.8721 8.31201V11.441C37.8721 12.636 38.8591 13.432 40.1421 13.432C40.9321 13.432 41.5501 13.159 41.9671 12.685C42.3931 12.201 42.6091 11.517 42.6091 10.728Z"
-              fill="currentColor"
-            />
-            <path
-              fill-rule="evenodd"
-              clip-rule="evenodd"
-              d="M51.724 15.467C50.412 15.467 49.377 15.085 48.604 14.423C47.459 13.442 46.885 11.832 46.885 9.87701C46.885 7.92101 47.459 6.31101 48.604 5.33001C49.377 4.66801 50.412 4.28601 51.724 4.28601C53.035 4.28601 54.07 4.66801 54.843 5.33001C55.988 6.31101 56.562 7.92101 56.562 9.87701C56.562 11.832 55.988 13.442 54.843 14.423C54.07 15.085 53.035 15.467 51.724 15.467ZM54.072 11.441V8.31201C54.072 7.09601 52.975 6.32001 51.724 6.32001C50.473 6.32001 49.375 7.09601 49.375 8.31201V11.441C49.375 12.657 50.473 13.432 51.724 13.432C52.975 13.432 54.072 12.657 54.072 11.441Z"
-              fill="currentColor"
-            />
-            <path
-              fill-rule="evenodd"
-              clip-rule="evenodd"
-              d="M64.9781 8.39201C64.9781 7.62001 64.8561 7.01401 64.4471 6.66101C64.1821 6.43201 63.8031 6.32001 63.2841 6.32001C61.9791 6.32001 61.0741 7.45601 61.0741 9.02501V15.229H58.6821V4.52301H61.0741V5.44401C61.6911 4.71401 62.5611 4.28601 63.7791 4.28601C64.8501 4.28601 65.7431 4.57901 66.3731 5.21201C66.9951 5.83701 67.3701 6.80401 67.3701 8.19401V15.229H64.9781V8.39201Z"
-              fill="currentColor"
-            /></svg></span
-        >
-      </div>
-      <h1 id="title">Research view</h1>
-      <p id="context" hidden>Waiting for sourced research results.</p>
-    </header>
-    <div class="controls">
-      <input
-        id="filter"
-        type="search"
-        aria-label="Filter displayed results"
-        placeholder="Filter these results…"
-      /><div class="sort-control">
-        <button id="sort-trigger" class="sort-trigger" aria-label="Sort results" title="Sort results" aria-haspopup="menu" aria-expanded="false" aria-controls="sort-menu">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h12M8 12h8M8 18h4M3 5v14m-2-2 2 2 2-2"/></svg>
-        </button>
-        <div id="sort-menu" class="sort-menu" role="menu" aria-label="Sort results" hidden>
-          <button role="menuitemradio" aria-checked="true" data-order="original" tabindex="-1">Original order</button>
-          <button role="menuitemradio" aria-checked="false" data-order="label" tabindex="-1">Name A–Z</button>
-          <button role="menuitemradio" aria-checked="false" data-order="value" tabindex="-1">Highest value</button>
-          <button role="menuitemradio" aria-checked="false" data-order="date" tabindex="-1">Newest first</button>
+        </div>
+        <h1 id="title">Research view</h1>
+        <div id="context" hidden></div>
+      </header>
+      <div class="controls">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+          <circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/>
+        </svg>
+        <input
+          id="filter"
+          type="search"
+          aria-label="Filter displayed results"
+          placeholder="Filter these results…"
+        /><div class="sort-control">
+          <button id="sort-trigger" class="sort-trigger" aria-label="Sort results" title="Sort results" aria-haspopup="menu" aria-expanded="false" aria-controls="sort-menu">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h12M8 12h8M8 18h4M3 5v14m-2-2 2 2 2-2"/></svg>
+          </button>
+          <div id="sort-menu" class="sort-menu" role="menu" aria-label="Sort results" hidden>
+            <button role="menuitemradio" aria-checked="true" data-order="original" tabindex="-1">Original order</button>
+            <button role="menuitemradio" aria-checked="false" data-order="label" tabindex="-1">Name A–Z</button>
+            <button role="menuitemradio" aria-checked="false" data-order="value" tabindex="-1">Highest value</button>
+            <button role="menuitemradio" aria-checked="false" data-order="date" tabindex="-1">Newest first</button>
+          </div>
         </div>
       </div>
+      <p id="status" role="status" aria-live="polite">Waiting for results</p>
+      <main id="results" aria-labelledby="title" tabindex="0"></main>
+      <p id="count" class="count" aria-live="polite"></p>
     </div>
-    <p id="status" role="status" aria-live="polite">Waiting for results</p>
-    <main id="results"></main>
-    <p id="count" class="count"></p>
     <script>
       const imageOrigins = new Set([/* approved-image-origins */]);
+      // Direct file previews load the raw template without withImagePolicy.
+      if (location.protocol === "file:" && !imageOrigins.size) {
+        imageOrigins.add("https://images.perigon.io");
+        imageOrigins.add("https://journalists-api-assets.s3.amazonaws.com");
+      }
       function safeImageUrl(value) {
         if (typeof value !== "string") return null;
         try {
@@ -652,11 +791,11 @@
           send({ jsonrpc: "2.0", id, method, params });
         });
       }
-      function link(parent, url) {
+      function link(parent, url, label = "View source ↗") {
         try {
           const u = new URL(url);
           if (!["https:", "http:"].includes(u.protocol)) return;
-          const a = node("a", "View source ↗");
+          const a = node("a", label);
           a.href = u.href;
           a.target = "_blank";
           a.rel = "noopener noreferrer";
@@ -701,25 +840,83 @@
           : "";
       }
       function details(parent, r) {
-        if (r.group) parent.append(node("p", r.group, "meta"));
         if (r.date) parent.append(node("p", dateText(r.date), "meta"));
-        if (r.detail) parent.append(node("p", r.detail));
+        if (r.detail) appendDetailPreview(parent, r.detail);
         if (r.sentiment !== undefined)
           parent.append(node("p", "Sentiment: " + r.sentiment));
         if (r.url) link(parent, r.url);
       }
       function metricUnit(metric) {
-        return metric.replace(/^Matching articles$/, "matching articles");
+        return metric.replace(/^(Matching articles|Articles)$/i, (unit) => unit.toLowerCase());
       }
-      function appendDetailPreview(parent, text, extraClass = "") {
-        const cls = ("preview-text" + (extraClass ? " " + extraClass : "")).trim();
-        const paragraph = node("p", text, cls);
-        if (text.length <= 160) {
-          parent.append(paragraph);
-          return;
+      function icon(path) {
+        const svg = svgNode("svg", {
+          viewBox: "0 0 24 24", fill: "none", stroke: "currentColor",
+          "stroke-width": 1.65, "stroke-linecap": "round",
+          "stroke-linejoin": "round", "aria-hidden": "true",
+        });
+        svg.append(svgNode("path", { d: path }));
+        return svg;
+      }
+      function metricLabel(value, metric) {
+        const el = node("span", undefined, "metric");
+        el.append(
+          icon("M7 4h13v14H7z M4 7v14h13 M10 8h7 M10 12h5"),
+          node("strong", value.toLocaleString()),
+          metricUnit(metric),
+        );
+        return el;
+      }
+      function monitorCard(row) {
+        const card = node("article", undefined, "monitor-card");
+        const heading = node("div", undefined, "monitor-heading");
+        const thumb = node("span", undefined, "monitor-image");
+        appendImage(thumb, row.imageUrl);
+        const title = node("h2");
+        if (row.url) link(title, row.url, row.label);
+        if (!title.firstChild) title.textContent = row.label;
+        heading.append(thumb, title);
+        if (row.group) heading.append(node("span", row.group, "badge"));
+        card.append(heading);
+        if (row.detail) appendDetailPreview(card, row.detail, "article-summary");
+        // Activity time and configuration update time describe different actions.
+        const activity = row.activity && Number.isFinite(Date.parse(row.date));
+        const timestamp = activity ? row.date : row.updatedAt;
+        const footer = node("div", undefined, "card-footer");
+        if (row.activity && !activity) footer.append(node("span", row.activity));
+        if (Number.isFinite(Date.parse(timestamp))) {
+          const time = node("time", new Date(timestamp).toLocaleString(undefined, {
+            month: "short", day: "numeric", hour: "numeric", minute: "2-digit",
+            timeZone: "UTC",
+          }) + " UTC");
+          time.dateTime = timestamp;
+          time.title = dateText(timestamp);
+          footer.append(
+            icon("M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M12 7v5l3 2"),
+            node("span", activity ? row.activity : "Monitor updated"),
+            time,
+          );
+          if (activity && Number.isFinite(Date.parse(row.updatedAt))) {
+            const updated = "Monitor updated " + dateText(row.updatedAt);
+            title.title = updated;
+            title.setAttribute("aria-description", updated);
+          }
         }
+        if (footer.childNodes.length) card.append(footer);
+        return card;
+      }
+      // Measure wrapping at the actual card width, including after image loads.
+      const previewObserver = new ResizeObserver((entries) => {
+        for (const { target } of entries) {
+          if (!target.isConnected || target.classList.contains("expanded")) continue;
+          target.nextElementSibling.hidden = target.scrollHeight <= target.clientHeight + 1;
+        }
+      });
+      function appendDetailPreview(parent, text, extraClass = "") {
+        const paragraph = node("p", text, ("preview-text " + extraClass).trim());
         const wrap = node("div", undefined, "preview-wrap");
         const toggle = node("button", "Read more", "preview-toggle");
+        toggle.hidden = true;
         toggle.type = "button";
         toggle.setAttribute("aria-expanded", "false");
         toggle.onclick = () => {
@@ -729,6 +926,7 @@
         };
         wrap.append(paragraph, toggle);
         parent.append(wrap);
+        previewObserver.observe(paragraph);
       }
       // Sandbox country outlines, projected with D3 geoNaturalEarth1 and TopoJSON.
       // Preprojected SVG preserves antimeridian clipping without runtime dependencies.
@@ -1476,7 +1674,7 @@
           viewBox: "0 0 720 380",
           role: "img",
           "aria-label":
-            "World coverage map. Exact values are in the ranked list below.",
+            "World coverage map. Exact values are in the ranked list.",
         });
         for (const [name, d] of countryShapes) {
           const value = totals.get(normalize(name));
@@ -1506,15 +1704,12 @@
           map,
           node(
             "p",
-            "Stronger shading = higher supplied value. Country totals sum matching rows; unshaded countries have no supplied data, not zero coverage. " +
-              (unmatched
-                ? unmatched + " unmatched locations remain in the list. "
-                : "") +
-              "Geographic meaning follows the methodology above.",
+            "Stronger shading shows higher country totals. Unshaded countries have no supplied data." +
+              (unmatched ? " Unmapped locations in the list: " + unmatched + "." : ""),
             "meta",
           ),
         );
-        $("results").append(panel, node("h2", "Ranked locations"));
+        return panel;
       }
       function chart(rows, key, color, label) {
         const points = rows
@@ -1678,8 +1873,8 @@
             ),
         );
         if (!hasValue && !hasSentiment && !hasCounts) return;
-        const panel = node("section");
-        panel.append(node("h2", group + " · Supplied measurements"));
+        const panel = node("details");
+        panel.append(node("summary", group + " · View measurements"));
         const table = node("table");
         const head = node("tr");
         head.append(node("th", "Date"));
@@ -1738,7 +1933,9 @@
           tbody.append(tr);
         }
         table.append(thead, tbody);
-        panel.append(table);
+        const scroll = node("div", undefined, "scroll");
+        scroll.append(table);
+        panel.append(scroll);
         $("results").append(panel);
       }
       function sentimentChart(rows, group, metric) {
@@ -1838,6 +2035,9 @@
       }
       function render() {
         if (!dataset) return;
+        previewObserver.disconnect();
+        const context = $("context").querySelector(".preview-text");
+        if (context) previewObserver.observe(context);
         const q = $("filter").value.toLowerCase();
         let rows = dataset.rows.filter((r) =>
           [r.label, r.group, r.detail]
@@ -1856,10 +2056,11 @@
             (a, b) => Date.parse(b.date || 0) - Date.parse(a.date || 0),
           );
         $("results").replaceChildren();
+        $("results").scrollTop = 0;
         $("status").textContent = "";
-        const noun = dataset.view === "monitors" ? "monitors" : "supplied results";
-        $("count").textContent =
-          `Showing ${rows.length} of ${dataset.rows.length} ${noun}. Filters affect this view only.`;
+        $("count").textContent = q
+          ? `${rows.length} of ${dataset.rows.length} match this filter`
+          : "";
         if (!rows.length) {
           $("results").append(
             node(
@@ -1878,7 +2079,6 @@
           if (order === "original" || order === "value") {
             rows.sort((a, b) => (b.value || 0) - (a.value || 0));
           }
-          geography(rows);
         }
         if (dataset.view === "timeline") {
           const counts = new Map();
@@ -1913,6 +2113,8 @@
             const subset = rows.filter(
               (r) => (r.group || "Coverage") === group,
             );
+            if (subset.some((row) => row.sentimentCounts))
+              sentimentChart(subset, group, dataset.metric);
             const volumeRows = subset.filter(
               (r) =>
                 r.date &&
@@ -1932,12 +2134,11 @@
               chart(
                 scoreRows,
                 "sentiment",
-                "#227c9d",
+                "var(--accent)",
                 group + " · Sentiment score",
               );
             }
             trendsTable(subset, group, metric);
-            sentimentChart(subset, group, dataset.metric);
           }
         }
         if (dataset.view === "journalists") {
@@ -1960,23 +2161,24 @@
             heading.append(avatar, identity);
             card.append(heading);
             if (row.detail) appendDetailPreview(card, row.detail);
-            if (row.value !== undefined)
-              card.append(
-                node(
-                  "p",
-                  row.value.toLocaleString() + " " + dataset.metric.replace(/^Matching articles$/, "matching articles"),
-                  "metric",
-                ),
-              );
-            if (row.date) card.append(node("p", dateText(row.date), "meta"));
-            if (row.url) link(card, row.url);
+            const footer = node("div", undefined, "card-footer");
+            if (row.value !== undefined) footer.append(metricLabel(row.value, dataset.metric));
+            if (row.date) footer.append(node("span", dateText(row.date)));
+            if (row.url) link(footer, row.url);
+            if (footer.childNodes.length) card.append(footer);
             grid.append(card);
           }
           $("results").append(grid);
           return;
         }
         if (dataset.view === "trends") return;
-        if (dataset.view === "timeline" || dataset.view === "monitors") {
+        if (dataset.view === "monitors") {
+          const list = node("div", undefined, "monitor-list");
+          rows.forEach((row) => list.append(monitorCard(row)));
+          $("results").append(list);
+          return;
+        }
+        if (dataset.view === "timeline") {
           const list = node("div", undefined, "article-list");
           for (const row of rows) {
             const card = node("article", undefined, "article-card");
@@ -1998,27 +2200,12 @@
             thumb.append(icon);
             appendImage(thumb, row.imageUrl);
             const copy = node("div", undefined, "article-copy");
-            const title = node("h2", row.label);
-            try {
-              const url = new URL(row.url);
-              if (["https:", "http:"].includes(url.protocol)) {
-                const a = node("a", row.label + " ↗");
-                a.href = url.href;
-                a.target = "_blank";
-                a.rel = "noopener noreferrer";
-                title.replaceChildren(a);
-                if (dataset.view === "monitors") card.classList.add("monitor-card");
-              }
-            } catch {}
+            const title = node("h2");
+            if (row.url) link(title, row.url, row.label + " ↗");
+            if (!title.firstChild) title.textContent = row.label;
             const meta = node("div", undefined, "article-meta");
             if (row.group) meta.append(node("span", row.group));
-            if (dataset.view === "monitors" && Number.isFinite(Date.parse(row.updatedAt))) {
-              const time = node("time", "Updated " + dateText(row.updatedAt));
-              time.dateTime = row.updatedAt;
-              if (meta.childNodes.length) meta.append(node("span", "·"));
-              meta.append(time);
-            }
-            if (dataset.view === "timeline" && row.date && Number.isFinite(Date.parse(row.date))) {
+            if (row.date && Number.isFinite(Date.parse(row.date))) {
               if (row.group) meta.append(node("span", "·"));
               const date = node(
                 "time",
@@ -2034,19 +2221,6 @@
               meta.append(date);
             }
             copy.append(title, meta);
-            if (dataset.view === "monitors" && row.activity) {
-              const activity = node("p", row.activity, "meta");
-              if (
-                !/\bsummary$/i.test(row.activity) &&
-                row.date &&
-                Number.isFinite(Date.parse(row.date))
-              ) {
-                const time = node("time", "Updated " + dateText(row.date));
-                time.dateTime = row.date;
-                activity.append(" · ", time);
-              }
-              copy.append(activity);
-            }
             if (row.detail)
               appendDetailPreview(copy, row.detail, "article-summary");
             if (row.value !== undefined)
@@ -2077,7 +2251,9 @@
           $("results").append(
             node(
               "p",
-              `Share of supplied values; denominator ${denominator.toLocaleString()}. Categories may overlap—see methodology above.`,
+              denominator
+                ? `Share of ${denominator.toLocaleString()} supplied ${metricUnit(dataset.metric)}. Categories may overlap.`
+                : "No share available for a total of zero.",
               "meta",
             ),
           );
@@ -2091,25 +2267,14 @@
             media.setAttribute("aria-hidden", "true");
             appendImage(media, r.imageUrl);
             const body = node("div", undefined, "story-body");
-            if (r.group) body.append(node("p", r.group, "meta"));
-            const heading = node("h2", r.label);
-            try {
-              const url = new URL(r.url);
-              if (["https:", "http:"].includes(url.protocol)) {
-                const a = node("a", r.label + " ↗");
-                a.href = url.href;
-                a.target = "_blank";
-                a.rel = "noopener noreferrer";
-                heading.replaceChildren(a);
-              }
-            } catch {}
+            if (r.group) body.append(node("span", r.group, "badge"));
+            const heading = node("h2");
+            if (r.url) link(heading, r.url, r.label + " ↗");
+            if (!heading.firstChild) heading.textContent = r.label;
             body.append(heading);
             if (r.detail) appendDetailPreview(body, r.detail);
-            const footer = node("div", undefined, "story-footer");
-            if (r.value !== undefined)
-              footer.append(
-                node("span", r.value.toLocaleString() + " " + dataset.metric),
-              );
+            const footer = node("div", undefined, "card-footer");
+            if (r.value !== undefined) footer.append(metricLabel(r.value, dataset.metric));
             if (r.date && Number.isFinite(Date.parse(r.date))) {
               const date = node(
                 "time",
@@ -2128,20 +2293,26 @@
             item.append(media, body);
           } else {
             const heading = node("div", undefined, "bar-heading");
-            heading.append(node("h2", r.label));
+            const label = node("h2", r.label);
+            if (r.group) label.append(node("span", " · " + r.group, "meta"));
+            heading.append(label);
             item.append(heading);
             if (["share_of_voice", "geography"].includes(dataset.view)) {
-              const share = denominator ? (100 * r.value) / denominator : 0;
-              heading.append(
-                node(
-                  "span",
-                  `${r.value.toLocaleString()} ${dataset.view === "share_of_voice" ? metricUnit(dataset.metric) + " · " + share.toFixed(1) + "%" : ""}`,
-                  "value",
-                ),
-              );
+              const isShare = dataset.view === "share_of_voice";
+              // Keep the total stable when filtering. Geography compares to the largest count.
+              const scale = isShare ? denominator : max;
+              const percent = scale ? 100 * r.value / scale : 0;
+              const value = node("span", undefined, "value");
+              if (isShare) {
+                value.append(
+                  node("small", r.value.toLocaleString() + " " + metricUnit(dataset.metric)),
+                  denominator ? percent.toFixed(1) + "%" : "—",
+                );
+              } else value.textContent = r.value.toLocaleString();
+              heading.append(value);
               const track = node("div", undefined, "track"),
                 bar = node("div", undefined, "bar");
-              bar.style.width = (100 * r.value) / max + "%";
+              bar.style.width = percent + "%";
               track.append(bar);
               item.append(track);
             }
@@ -2149,7 +2320,11 @@
           }
           list.append(item);
         }
-        $("results").append(list);
+        if (dataset.view === "geography") {
+          const ranking = node("section", undefined, "ranking");
+          ranking.append(node("h2", "Ranked locations"), list);
+          $("results").append(geography(rows), ranking);
+        } else $("results").append(list);
       }
       $("filter").addEventListener("input", render);
       const sortButtons = [...$("sort-menu").querySelectorAll("button")];
@@ -2199,6 +2374,10 @@
         }
         if (m.method === "ui/notifications/tool-result") {
           const data = m.params?.structuredContent;
+          previewObserver.disconnect();
+          document.querySelector(".brand .badge")?.remove();
+          $("count").textContent = "";
+          closeSort();
           document.body.hidden = !m.params?.isError && !data?.view;
           if (document.body.hidden) {
             dataset = null;
@@ -2216,7 +2395,15 @@
           }
           dataset = data;
           $("title").textContent = data.title;
-          $("context").textContent = data.context;
+          if (data.view === "monitors")
+            document.querySelector(".brand").append(node("span", data.rows.length + " active", "badge"));
+          const labels = {
+            monitors: "monitors", journalists: "journalists", stories: "stories",
+            geography: "locations", timeline: "articles", share_of_voice: "groups", trends: "trends",
+          };
+          $("filter").placeholder = "Filter " + labels[data.view] + "…";
+          $("context").replaceChildren();
+          appendDetailPreview($("context"), data.context);
           $("context").hidden = false;
           $("filter").value = "";
           render();
@@ -2230,16 +2417,18 @@
             send({ jsonrpc: "2.0", id: m.id, result: {} });
           disposed = true;
           observer.disconnect();
+          previewObserver.disconnect();
           for (const p of pending.values()) clearTimeout(p.timer);
           pending.clear();
         }
       });
+      const panel = document.querySelector(".panel");
       const observer = new ResizeObserver(() =>
         notify("ui/notifications/size-changed", {
-          height: Math.ceil(document.body.getBoundingClientRect().height),
+          height: Math.ceil(panel.getBoundingClientRect().height),
         }),
       );
-      observer.observe(document.body);
+      observer.observe(panel, { box: "border-box" });
       request("ui/initialize", {
         protocolVersion: "2026-01-26",
         appInfo: { name: "perigon-research", version: "1.0.0" },

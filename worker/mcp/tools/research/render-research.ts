@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { ToolDefinition } from "../types";
 
-export const RESEARCH_RESOURCE_URI = "ui://perigon/research/v1.html";
+export const RESEARCH_RESOURCE_URI = "ui://perigon/research/v2.html";
 const row = z.object({
   label: z.string().min(1).max(300),
   imageUrl: z

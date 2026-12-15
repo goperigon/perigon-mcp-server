@@ -19,6 +19,12 @@ import type { Perigon } from "../../../worker/lib/perigon";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 
 const journalist = "https://journalists-api-assets.s3.amazonaws.com";
+const previousUris = new Map([
+  [RESEARCH_RESOURCE_URI, "ui://perigon/research/v1.html"],
+  [RESULTS_RESOURCE_URI, "ui://perigon/results-viewer"],
+  [CHART_RESOURCE_URI, "ui://signal-insights/chart-viewer"],
+  [EXPORT_RESOURCE_URI, "ui://signal-insights/export-viewer"],
+]);
 const policies = new Map([
   [RESEARCH_RESOURCE_URI, [journalist, "https://images.perigon.io"]],
   [
@@ -94,14 +100,21 @@ test("every widget is discoverable and readable with explicit, bounded permissio
         expect(typeof tool.annotations?.[key], tool.name).toBe("boolean");
     }
     expect(links).toEqual(new Set(policies.keys()));
-    expect(resources).toHaveLength(policies.size);
-    for (const { uri, mimeType } of resources) {
+    expect(new Set(resources.map(({ uri }) => uri))).toEqual(
+      new Set([...links, ...previousUris.values()]),
+    );
+    for (const uri of links) {
+      expect(uri).toEndWith("/v2.html");
+      const mimeType = resources.find((resource) => resource.uri === uri)?.mimeType;
       expect(mimeType).toBe("text/html;profile=mcp-app");
       const {
         contents: [resource],
       } = await client.readResource({ uri });
       expect(resource.uri).toBe(uri);
       expect(resource.mimeType).toBe(mimeType);
+      const previousUri = previousUris.get(uri)!;
+      const previous = await client.readResource({ uri: previousUri });
+      expect(previous.contents).toEqual([{ ...resource, uri: previousUri }]);
       expect(resource._meta?.ui).toMatchObject({
         domain: "https://mcp.perigon.io",
         csp: { connectDomains: [], resourceDomains: policies.get(uri) },

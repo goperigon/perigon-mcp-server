@@ -30,8 +30,11 @@
         line-height: 1.45;
       }
 
-      body {
-        padding: 4px 0 8px;
+      #root {
+        --accent: light-dark(#227c9d, #f9c035);
+        --mono: var(--font-mono, ui-monospace), SFMono-Regular, Menlo, monospace;
+        padding-block: 16px;
+        overflow-wrap: anywhere;
       }
 
       body.collapsed {
@@ -43,7 +46,7 @@
         align-items: baseline;
         justify-content: space-between;
         gap: 12px;
-        padding: 4px 4px 10px;
+        padding: 0 4px 8px;
       }
 
       .header-title {
@@ -52,24 +55,28 @@
       }
 
       .header-meta {
-        font-size: 12px;
+        font: 12px var(--mono);
         color: var(--color-text-secondary, light-dark(#57534e, #a8a29e));
         white-space: nowrap;
       }
 
       .list {
+        max-height: 320px;
+        overflow: auto;
+        scrollbar-width: thin;
         display: flex;
         flex-direction: column;
         gap: 8px;
       }
 
       .card {
+        flex: none;
         display: flex;
-        gap: 12px;
-        padding: 10px 12px;
-        border-radius: 10px;
-        border: 1px solid light-dark(rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.1));
-        background: light-dark(rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.03));
+        gap: 10px;
+        padding: 8px 10px;
+        border-radius: 14px;
+        border: 1px solid light-dark(#e1e3e6, #353538);
+        background: light-dark(#fff, #19191a);
         transition: border-color 0.15s ease;
       }
 
@@ -79,9 +86,8 @@
 
       .rank {
         flex: 0 0 26px;
-        font-size: 12px;
-        font-weight: 700;
-        color: light-dark(#227c9d, #f9c035);
+        font: 600 12px var(--mono);
+        color: var(--accent);
         padding-top: 2px;
         text-align: right;
       }
@@ -107,9 +113,12 @@
       }
 
       .thumb-avatar {
-        width: 44px;
-        height: 44px;
-        border-radius: 999px;
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        background: color-mix(in srgb, var(--accent) 9%, transparent);
+        border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+        color: var(--accent);
       }
 
       .thumb-logo {
@@ -202,10 +211,11 @@
       .badge {
         display: inline-flex;
         align-items: center;
-        padding: 1px 7px;
+        padding: 2px 6px;
         border-radius: 6px;
-        font-size: 11px;
-        font-weight: 500;
+        font: 500 10.5px var(--mono);
+        letter-spacing: .04em;
+        text-transform: uppercase;
         background: light-dark(rgba(34, 124, 157, 0.1), rgba(249, 192, 53, 0.16));
         color: light-dark(#227c9d, #f9c035);
       }
@@ -217,7 +227,7 @@
       }
 
       .metric strong {
-        font-weight: 600;
+        font: 600 12px var(--mono);
         color: var(--color-text-primary, light-dark(#1c1917, #f5f5f4));
       }
 
@@ -255,6 +265,7 @@
       }
 
       @media (max-width: 480px) {
+        .list { max-height: 304px; }
         .thumb-landscape {
           width: 84px;
           height: 54px;
@@ -276,7 +287,7 @@
         } catch {}
         return null;
       }
-      const DEFAULT_VISIBLE = 10;
+      const DEFAULT_VISIBLE = 4;
       let currentView = null;
       let expanded = false;
 
@@ -361,7 +372,7 @@
         if (r) {
           notify("ui/notifications/size-changed", {
             width: Math.round(r.width),
-            height: Math.round(r.height),
+            height: Math.ceil(r.height),
           });
         }
       });
@@ -483,10 +494,13 @@
         hTitle.textContent = currentView.title || "Results";
         header.appendChild(hTitle);
 
-        const countText =
-          typeof currentView.total === "number"
-            ? `${currentView.items.length} of ${currentView.total.toLocaleString()}`
-            : `${currentView.items.length} results`;
+        const visibleItems = expanded
+          ? currentView.items
+          : currentView.items.slice(0, DEFAULT_VISIBLE);
+        const total = currentView.total ?? currentView.items.length;
+        const countText = visibleItems.length < total
+          ? `${visibleItems.length} of ${total.toLocaleString()}`
+          : `${visibleItems.length} results`;
         const hMeta = document.createElement("div");
         hMeta.className = "header-meta";
         hMeta.textContent = countText;
@@ -495,10 +509,9 @@
 
         const list = document.createElement("div");
         list.className = "list";
-
-        const visibleItems = expanded
-          ? currentView.items
-          : currentView.items.slice(0, DEFAULT_VISIBLE);
+        list.tabIndex = 0;
+        list.setAttribute("role", "region");
+        list.setAttribute("aria-label", hTitle.textContent);
 
         for (const item of visibleItems) {
           const card = document.createElement("div");
@@ -616,12 +629,14 @@
           const btn = document.createElement("button");
           btn.type = "button";
           btn.className = "expand-bar";
+          btn.setAttribute("aria-expanded", String(expanded));
           btn.textContent = expanded
             ? "Show fewer"
             : `Show all ${currentView.items.length} results`;
           btn.onclick = () => {
             expanded = !expanded;
             render();
+            root.querySelector(".list").focus({ preventScroll: true });
           };
           root.appendChild(btn);
         }

@@ -126,7 +126,7 @@ describe("results-view media helpers", () => {
 describe("SEP-1865 results viewer resource & tool _meta", () => {
   test("viewer HTML and CSP constants follow SEP-1865", () => {
     expect(RESULTS_VIEWER_MIME_TYPE).toBe("text/html;profile=mcp-app");
-    expect(RESULTS_RESOURCE_URI).toBe("ui://perigon/results-viewer");
+    expect(RESULTS_RESOURCE_URI).toBe("ui://perigon/results-viewer/v2.html");
     expect(RESULTS_TOOL_META.ui.resourceUri).toBe(RESULTS_RESOURCE_URI);
     expect(RESULTS_RESOURCE_CONTENT_META.ui.csp.resourceDomains).not.toContain("https:");
     expect(RESULTS_VIEWER_HTML).toContain("ui/notifications/tool-result");
