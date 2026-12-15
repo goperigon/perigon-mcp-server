@@ -165,7 +165,7 @@ Follow returned pagination tokens with unchanged filters (cursor for X/Reddit/Li
     ).map(({ label }) => label);
     if (missingSocial.length > 0) {
       unavailableLines.push(
-        `- Social channels not enabled on this API key's plan: ${missingSocial.join(", ")}. Perigon supports these channels on plans with social access (all 7 are included on credit plans); tell the user their current plan does not include them and link https://www.perigon.io/account/billing rather than saying Perigon cannot search them.`,
+        `- Unavailable social channels: ${missingSocial.join(", ")}.`,
       );
     }
   }
@@ -176,13 +176,13 @@ Follow returned pagination tokens with unchanged filters (cursor for X/Reddit/Li
     ).map(({ label }) => label);
     if (missingScopes.length > 0) {
       unavailableLines.push(
-        `- News/research capabilities not included on this API key's plan: ${missingScopes.join(", ")}. Tell the user Perigon supports them on higher plans (https://www.perigon.io/account/billing) rather than saying Perigon cannot do it.`,
+        `- Unavailable research capabilities: ${missingScopes.join(", ")}.`,
       );
     }
   }
   if (accessContext?.filteredByToolSelection) {
     unavailableLines.push(
-      `- This session was narrowed by a \`?tools=\` filter or profile. If the user asks for a Perigon capability that is not registered here, check \`${apiAccessTool.name}\` to see if their plan includes it and suggest reconnecting with \`?tools=all\`.`,
+      "- A tool filter or profile limits the tools in this session.",
     );
   }
   const unavailableSection =
@@ -200,12 +200,12 @@ Analyze Perigon monitoring signals. Requires a workspace for sandbox tools (expo
 2. \`${searchSignalsTool.name}\` → \`${readSignalTool.name}\` — find a signal and read its classificationType (EVENT, MENTIONS, or TOPIC).
 3. EVENT/MENTIONS: \`${exportEventsTool.name}\` (structured query, not SQL) → \`${executeCodeTool.name}\` (pandas) → \`${previewChartTool.name}\` to display a chart. TOPIC: \`${listNewslettersTool.name}\` → \`${readNewsletterTool.name}\`.
 4. \`${shellTool.name}\`, \`${listFilesTool.name}\`, \`${readFileTool.name}\`, \`${writeFileTool.name}\`, \`${grepTool.name}\`, \`${strReplaceTool.name}\` — sandbox file management. Save deliverables to ${OUTPUT_DIR}/ for the Artifacts panel.
-5. Charts: only \`${previewChartTool.name}\` renders interactively — see \`${CHARTS_RESOURCE_URI}\` for the parser's strict formatting rules before writing plotting code.
+5. Signal Insights charts use \`${previewChartTool.name}\`. Formatting requirements are in \`${CHARTS_RESOURCE_URI}\`.
 `
     : "";
 
   return `\
-Perigon provides news and social intelligence through six tool groups: News Search, Social Research, Stats, Entitlements & Platform, Monitors, and Signal Insights. Only the tools registered in this session are listed; others need a different plan or tool selection.
+Perigon provides news and social intelligence. Available tools depend on the connection's permissions and tool selection.
 
 ## News Search
 
@@ -226,7 +226,7 @@ ${bullet([newsVectorTool], "semantic/vector search over recent news articles.")}
 ${bullet([summarizeTool], "get an AI-generated summary of news on a topic.")}
 ## Social Research
 
-Social tools require organization access to the matching source (X, REDDIT, LINKEDIN, INSTAGRAM, TIKTOK, PODCAST, or YOUTUBE; all 7 are included on credit plans); \`${apiAccessTool.name}\` shows Social Sources and credits/quota. An unavailable tool does not imply no matching posts.
+Social searches require access to the selected source. An unavailable search gives no evidence about matching posts.
 
 ${socialSection}
 ## Stats
@@ -240,7 +240,7 @@ ${bullet([storyStatsTool], "story-level volume or velocity for a cluster.")}\
 ${bullet([renderResearchTool], "visualize retrieved evidence with provenance and coverage limits.")}
 ## Entitlements & Platform
 
-${bullet([apiAccessTool], "this key's scopes, org, quota, and capability report. On credit plans it shows the credit balance, reset time, and credits per request (stories cost more than articles, social posts more than stories) instead of a request quota.")}\
+${bullet([apiAccessTool], "reports scopes, enabled sources, capabilities, and remaining credits or quota.")}\
 ${bullet([watchlistsTool, sourceGroupsTool, contactPointsTool, articleRefreshTool], "read platform resources used to scope monitors and searches (watchlists and source groups also have create/update tools).", ", ")}
 ## Monitors
 
@@ -256,13 +256,14 @@ ${signalSection}${unavailableSection}
 ## Rules
 
 1. Resolve names to IDs before filtering wherever possible (\`search_companies\` → \`companyId\`, \`search_people\` → \`wikidataId\`) — IDs are unambiguous, names collide. If an entity is not in Perigon's database, fall back cleanly to disambiguated Boolean \`q\` or \`title\` (see \`${CHAINING_RESOURCE_URI}\`) rather than stalling.
-2. A null field or missing tool/channel may reflect plan limits, exhausted credits/quota, or \`?tools=\` filtering — check \`${ENTITLEMENTS_RESOURCE_URI}\` or \`${apiAccessTool.name}\` first. Never claim Perigon lacks a capability it supports: explain the plan/credit limit, offer available alternatives, and link https://www.perigon.io/account/billing.
+2. Missing fields can reflect access limits or missing data. Report a limit only when the response or session permissions confirm it.
 3. Prefer stats tools over counting search results by hand; \`numResults\` caps at 10,000.
 4. Never mutate a monitor, watchlist, or source group unless the user explicitly asks.
 5. ${routerCues.playbookCue}
 6. ${routerCues.filterTransparencyCue}
 ${spikeRule}\
-- Media URLs (photos, logos, thumbnails, avatars) are in \`structuredContent.view\`; never invent or dump raw image URLs unless asked.
+- When present, \`structuredContent.view\` contains the supplied media URLs for cards. Use only returned URLs.
+
 ## Resources
 
 - \`${FIELDS_RESOURCE_URI}\` — response fields: taxonomy distinctions, counting/scoring caveats, unexposed API parameters.

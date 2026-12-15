@@ -222,7 +222,7 @@ export const createMonitorTool = {
   name: "create_monitor",
   title: "Create monitor",
   description:
-    "Create a Perigon monitor for continuously detecting events, mentions, or scheduled topic briefings. Defaults to DRAFT; only pass ACTIVE when the user explicitly asks to start processing. ACTIVE TOPIC monitors require both a schedule and newsletter configuration. EVENT and MENTIONS monitors require a dataSchema field named eventType (STRING or ENUM, required, not nullable); it is added as a required STRING if omitted. An ACTIVE monitor starts background processing and can deliver notifications to configured contact points; delivered notifications cannot be recalled.",
+    "Create a Perigon monitor for events, mentions, or scheduled briefings at the user's request. Defaults to DRAFT. Use ACTIVE only on explicit request. It starts background processing and can send notifications to configured contact points. Delivered notifications cannot be recalled. ACTIVE TOPIC requires schedulePolicy and newsletterConfig. For EVENT and MENTIONS, dataSchema.schema.eventType must be a required, non-null STRING or ENUM. The server adds it as STRING if omitted.",
   parameters: createMonitorArgs,
   annotations: {
     readOnlyHint: false,
@@ -241,7 +241,7 @@ export function createMonitorToolForSources(
   if (fields.length === 0) return createMonitorTool;
   return {
     ...createMonitorTool,
-    description: `${createMonitorTool.description} Social channels: pass ${fields.join(" / ")} to track social posts, alone or alongside query. Omit query for a social-only monitor.`,
+    description: `${createMonitorTool.description} Provide at least one news (query) or social (${fields.join(" / ")}) query. Omit query for a social-only monitor.`,
     parameters: buildCreateMonitorArgs(socialSources)
   };
 }

@@ -642,9 +642,24 @@ describe("monitor social channels", () => {
     const update = updateMonitorToolForSources([SocialSource.REDDIT]);
 
     expect(create.description).toContain("xQuery / linkedInQuery");
+    expect(create.description).not.toContain("redditQuery");
+    expect(create.description).toContain("Defaults to DRAFT");
+    expect(create.description).toContain("ACTIVE only on explicit request");
+    expect(create.description).toContain("notifications cannot be recalled");
     expect(create.description).toContain("Omit query for a social-only monitor.");
     expect(update.description).toContain("redditQuery");
+    expect(update.description).not.toContain("xQuery");
     expect(update.description).toContain("query: null");
+    expect(update.description).toContain("At least one channel must remain");
+    expect(update.description).toContain("Omitted fields remain unchanged");
+    expect(update.description).toContain("notification recipients");
+    for (const tool of [create, update]) {
+      expect(tool.annotations).toMatchObject({
+        readOnlyHint: false,
+        destructiveHint: true,
+        openWorldHint: true
+      });
+    }
   });
 
   test("shows social queries in monitor detail output", async () => {
