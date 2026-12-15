@@ -1933,9 +1933,8 @@
           tbody.append(tr);
         }
         table.append(thead, tbody);
-        const scroll = node("div", undefined, "scroll");
-        scroll.append(table);
-        panel.append(scroll);
+        // Keep #results as the sticky headers' scroll container on both axes.
+        panel.append(table);
         $("results").append(panel);
       }
       function sentimentChart(rows, group, metric) {
