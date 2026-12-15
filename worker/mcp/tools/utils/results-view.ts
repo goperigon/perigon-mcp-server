@@ -6,7 +6,7 @@ import { z } from "zod";
  *
  * - Programmatic / API-style MCP clients consume `structuredContent.view` directly
  *   with canonical media fields (`imageUrl`, `avatarUrl`, `mediaUrls`).
- * - MCP Apps-capable hosts (`SEP-1865`) render `ui://perigon/results-viewer`
+ * - MCP Apps-capable hosts (`SEP-1865`) render `ui://perigon/results-viewer/v2.html`
  *   using this payload automatically.
  */
 

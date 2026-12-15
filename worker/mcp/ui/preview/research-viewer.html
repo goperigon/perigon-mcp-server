@@ -46,7 +46,6 @@
       iframe {
         display: block;
         width: 100%;
-        min-height: 500px;
         border: 1px solid #888;
         border-radius: 12px;
         background: transparent;
@@ -125,6 +124,11 @@
     <script>
       const $ = (id) => document.getElementById(id);
       const frame = $("viewer");
+      // A file opened directly has an opaque origin. Only accept messages
+      // from this frame, and keep the normal same-origin checks over HTTP.
+      const localFile = location.protocol === "file:";
+      const targetOrigin = localFile ? "*" : location.origin;
+      if (localFile) frame.sandbox.remove("allow-same-origin");
       let ready = false;
       let realViews = {};
       const dates = [
@@ -236,20 +240,22 @@
           metric: "Monitors",
           rows: [
             {
-              label: "Battery research",
+              label: "Startup funding rounds",
+              imageUrl: "https://images.perigon.io/4690af69-f5ef-4200-9bcb-90b23ef5c026",
               group: "EVENT",
               updatedAt: dates[2],
               activity: "Latest event",
               date: dates[1],
-              detail: "Sample event: a new battery research program was announced.",
+              detail: "Sample event: a battery research startup announced a funding round.",
             },
             {
-              label: "Manufacturing briefing",
+              label: "M&A briefing",
+              imageUrl: "https://images.perigon.io/b5bfb00d-849a-4cb3-9127-e12bd7c41b1b",
               group: "TOPIC",
               updatedAt: dates[1],
               activity: "Latest briefing",
               date: dates[2],
-              detail: "Sample weekly manufacturing briefing.",
+              detail: "Sample weekly briefing on mergers and acquisitions.",
             },
           ],
         },
@@ -257,7 +263,7 @@
       function send(method, params) {
         frame.contentWindow.postMessage(
           { jsonrpc: "2.0", method, params },
-          location.origin,
+          targetOrigin,
         );
       }
       function deliver() {
@@ -306,7 +312,7 @@
       window.addEventListener("message", (event) => {
         if (
           event.source !== frame.contentWindow ||
-          event.origin !== location.origin
+          event.origin !== (localFile ? "null" : location.origin)
         )
           return;
         const m = event.data;
@@ -323,7 +329,7 @@
                 hostContext: { theme: $("theme").value, displayMode: "inline" },
               },
             },
-            location.origin,
+            targetOrigin,
           );
         }
         if (m.method === "ui/notifications/initialized") {
@@ -335,7 +341,7 @@
           Number.isFinite(m.params?.height)
         )
           frame.style.height =
-            Math.min(3000, Math.max(300, m.params.height + 12)) + "px";
+            Math.min(3000, Math.max(0, m.params.height)) + "px";
       });
       for (const id of ["view", "scenario", "theme"])
         $(id).addEventListener("change", () => {
@@ -345,11 +351,16 @@
       $("width").addEventListener("change", () => {
         frame.style.width = $("width").value;
       });
-      $("reset").onclick = () => {
+      function loadViewer() {
         ready = false;
         $("state").textContent = "Connecting to viewer…";
-        frame.src = "/research-viewer.html?reload=" + Date.now();
-      };
+        frame.src = "../research-viewer.html?reload=" + Date.now();
+        setTimeout(() => {
+          if (!ready)
+            $("state").textContent = "The viewer didn't load. Check that research-viewer.html is in the parent folder, then select Reload viewer.";
+        }, 5000);
+      }
+      $("reset").onclick = loadViewer;
       $("snapshot").onchange = async () => {
         try {
           const file = $("snapshot").files[0];
@@ -379,7 +390,7 @@
         }
       };
       $("data-mode").onchange = deliver;
-      frame.src = "/research-viewer.html";
+      loadViewer();
     </script>
   </body>
 </html>

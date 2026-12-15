@@ -352,10 +352,12 @@ On-demand reference resources:
 - `perigon://reference/entitlements` — this session's scope-to-behavior map
 - `perigon://reference/charts` — Signal Insights chart formatting rules
 
-MCP Apps viewers (registered when any Signal Insights tool is active):
+MCP Apps viewers use versioned resource URIs. The previous URIs remain readable for clients with cached tool definitions.
 
-- `ui://signal-insights/chart-viewer`
-- `ui://signal-insights/export-viewer`
+- `ui://perigon/results-viewer/v2.html` — search results
+- `ui://perigon/research/v2.html` — available with `render_research_view` or `list_monitors`
+- `ui://signal-insights/chart-viewer/v2.html` — charts when Signal Insights is active
+- `ui://signal-insights/export-viewer/v2.html` — exports when Signal Insights is active
 
 ---
 

@@ -32,9 +32,6 @@
         font-size: 13px;
       }
 
-      body {
-        padding: 4px 0;
-      }
       body.collapsed {
         display: none !important;
       }
@@ -42,16 +39,21 @@
       #charts {
         display: flex;
         flex-direction: column;
-        gap: 12px;
+        max-height: 392px;
+        overflow: auto;
+        scrollbar-width: thin;
+        padding-block: 16px;
+        gap: 8px;
       }
 
       .chart-wrap {
-        border-radius: 8px;
+        flex: none;
+        border-radius: 12px;
         overflow: hidden;
       }
 
       .chart-title {
-        padding: 6px 8px 2px;
+        padding: 0 8px 2px;
         font-size: 12px;
         font-weight: 500;
         opacity: 0.7;
@@ -59,7 +61,7 @@
 
       .chart-echart {
         width: 100%;
-        height: 300px;
+        height: 244px;
       }
 
       .chart-img img {
@@ -79,7 +81,7 @@
     </style>
   </head>
   <body class="collapsed">
-    <div id="charts"></div>
+    <div id="charts" tabindex="0" role="region" aria-label="Charts"></div>
 
     <script>
       // ─── State ────────────────────────────────────────────────────────────────
@@ -171,7 +173,7 @@
         if (r)
           notify("ui/notifications/size-changed", {
             width: Math.round(r.width),
-            height: Math.round(r.height),
+            height: Math.ceil(r.height),
           });
       });
       sizeObs.observe(document.body);
@@ -186,6 +188,7 @@
         if (!ctx) return;
         if (ctx.theme !== undefined) {
           isDark = ctx.theme === "dark";
+          document.documentElement.style.colorScheme = isDark ? "dark" : "light";
         }
         if (ctx.styles?.variables) {
           const root = document.documentElement;
@@ -235,6 +238,9 @@
         var textColor = isDark ? "#ccc" : "#555";
         return {
           backgroundColor: "transparent",
+          color: isDark
+            ? ["#f9c035", "#78bfdb", "#61c6a0", "#c1a5ff", "#ee8888", "#a5acb8"]
+            : ["#227c9d", "#ae7c00", "#178863", "#8058b2", "#c24e54", "#727987"],
           textStyle: { color: textColor, fontSize: 11 },
         };
       }
@@ -286,7 +292,7 @@
       // Returns { legend, grid } with adjusted bottom spacing.
       function layoutOpts(seriesCount, left, hasXAxisName) {
         var textColor = isDark ? "#ccc" : "#555";
-        var grid = { top: 40, right: 12, left: left, containLabel: false };
+        var grid = { top: 24, right: 12, left: left, containLabel: false };
         if (seriesCount <= 1) {
           return {
             legend: { show: false },
@@ -449,6 +455,7 @@
 
       function renderCharts(charts) {
         var container = document.getElementById("charts");
+        container.scrollTop = 0;
         container.innerHTML = "";
 
         for (var i = 0; i < charts.length; i++) {
