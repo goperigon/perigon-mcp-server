@@ -452,6 +452,6 @@ Maintained by the Perigon team.
 
 All four MCP Apps widgets declare `https://mcp.perigon.io` as their app domain. They receive data from the host and request no fetch or XHR connections. The research and results viewers load images only from the dedicated origins in `worker/mcp/apps/widget-policy.ts`. They keep publisher links and use fallback layouts for other images. The chart viewer loads a pinned, integrity-checked ECharts bundle from jsDelivr. The export viewer uses no external assets.
 
-Run `bun test test/unit/mcp/widget-scan.test.ts` to exercise discovery, widget reads and representative tool calls with local fixtures. After deployment, verify the staged OAuth connection on the bare URL, rescan, and confirm that `render_research_view` can display a chart in ChatGPT before going live.
+Run `bun test test/unit/mcp/widget-scan.test.ts` to exercise discovery, widget reads and representative tool calls with local fixtures. After deployment, verify the staged OAuth connection on the marketplace URL with `?tools=all`, rescan, and confirm that `render_research_view` can display a chart in ChatGPT before going live.
 
 To preview your active monitors locally, run `bun run scripts/capture-research-preview.ts --include-monitors`, import `.local/research-preview-private.json` in the preview, and select **Active monitors**. This optional snapshot contains your authenticated monitor data and should stay local.

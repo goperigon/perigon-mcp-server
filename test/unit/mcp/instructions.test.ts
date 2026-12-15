@@ -105,7 +105,7 @@ describe("buildInstructions", () => {
     }
   });
 
-  test("explains plan-blocked channels and capabilities without naming unregistered tools", () => {
+  test("describes access and selection limits without directing users to billing", () => {
     const newsTools = resolveNewsToolsForSession([Scopes.CLUSTERS], null);
     const text = buildInstructions(
       new Set<string>([...newsTools, "search_x_posts"]),
@@ -118,16 +118,42 @@ describe("buildInstructions", () => {
 
     expect(text).toContain("## Unavailable in this session");
     expect(text).toContain(
-      "Social channels not enabled on this API key's plan: Reddit, LinkedIn, Instagram, TikTok, Podcasts, YouTube",
+      "Unavailable social channels: Reddit, LinkedIn, Instagram, TikTok, Podcasts, YouTube",
     );
-    expect(text).toContain(
-      "News/research capabilities not included on this API key's plan:",
-    );
+    expect(text).toContain("Unavailable research capabilities:");
     expect(text).toContain("AI news summaries");
-    expect(text).toContain("https://www.perigon.io/account/billing");
-    expect(text).toContain("narrowed by a `?tools=` filter or profile");
+    expect(text).not.toContain("/account/billing");
+    expect(text).not.toContain("higher plans");
+    expect(text).not.toContain("?tools=all");
+    expect(text).toContain("tool filter or profile");
     expect(text).not.toContain("summarize_news");
     expect(text).not.toContain("search_tiktok_posts");
+  });
+
+  test("keeps research views and consent guidance for a connection with three social sources", () => {
+    const text = buildInstructions(
+      new Set([
+        "render_research_view",
+        "create_monitor",
+        "update_monitor",
+        "search_x_posts",
+        "search_reddit_posts",
+        "search_linkedin_posts",
+      ]),
+      {
+        allowedSocialSources: [
+          SocialSource.X,
+          SocialSource.REDDIT,
+          SocialSource.LINKEDIN,
+        ],
+      },
+    );
+    expect(text).toContain("Unavailable social channels: Instagram, TikTok, Podcasts, YouTube.");
+    expect(text).toContain("`render_research_view`");
+    expect(text).toContain("unless the user explicitly asks");
+    expect(text).not.toContain("get_api_access");
+    expect(text).not.toContain("/account/billing");
+    expect(MCP_INSTRUCTIONS).not.toContain("/account/billing");
   });
 });
 

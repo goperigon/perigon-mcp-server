@@ -233,7 +233,7 @@ export const updateMonitorTool = {
   name: "update_monitor",
   title: "Update monitor",
   description:
-    "Partially update a Perigon monitor's configuration. Omitted fields remain unchanged; query, schema, schedules, entity groups, and contact points are complete replacements when provided. Use set_monitor_status for lifecycle changes.",
+    "Edit an existing Perigon monitor by UUID only at the user's request. Provide at least one change. Omitted fields remain unchanged. Supplied queries, schema, schedule, entity groups, and contact points replace their previous values in full. Changes to an active monitor can affect future processing and notification recipients. Status is unchanged.",
   parameters: updateMonitorArgs,
   annotations: {
     readOnlyHint: false,
@@ -252,7 +252,7 @@ export function updateMonitorToolForSources(
   if (fields.length === 0) return updateMonitorTool;
   return {
     ...updateMonitorTool,
-    description: `${updateMonitorTool.description} Social channels: pass ${fields.join(" / ")} to add or replace a channel, or null to remove it. Pass query: null to stop monitoring news.`,
+    description: `${updateMonitorTool.description} Each social query (${fields.join(" / ")}) adds or replaces that channel's filter. A null social query removes that channel. Setting query: null removes news. At least one channel must remain.`,
     parameters: buildUpdateMonitorArgs(socialSources)
   };
 }

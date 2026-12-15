@@ -7,7 +7,7 @@ Access: No paid access required; underlying API has tiered access.
 Support: https://perigon.io/contact (support@perigon.io).
 Website, support, privacy and terms pages inspected successfully on 2026-10-14.
 OAuth resource and authorization metadata verified on the hosted MCP server.
-The marketplace uses the default MCP URL. Research rendering and monitor editing are included by default.
+The marketplace uses the MCP URL with ?tools=all. Research rendering and monitor editing are included by default.
 Actual tools remain subject to account scopes and quotas.
 
 Validation:
@@ -102,7 +102,7 @@ Packaged interactive research skills and updated listing for the hosted UI. Loca
 Uses https://mcp.perigon.io/v1/mcp without a query parameter. Deploy the matching server changes before rescanning. Optional platform helpers remain available through explicit selection.
 
 0.2.2 — 2026-12-14
-The installed 0.2.1 package retained ?tools=all and older skill guidance. This release uses https://mcp.perigon.io/v1/mcp and includes updated guidance for research views and monitor edits. Verified all ten files against source, including six skills.
+The installed 0.2.1 package retained ?tools=all and older skill guidance. This release keeps https://mcp.perigon.io/v1/mcp?tools=all and includes updated guidance for research views and monitor edits. Verified all ten files against source, including six skills.
 Declared OAuth with dynamic client registration using production discovery metadata.
 Preserves the seven live OAuth settings shown in the dashboard. Confirm the staged diff and sign-in before publishing.
-SHA-256 0c0e064d077c0cb2539ac5f845076d8e505470a5a31bc71149bad06e3cdad8ed
+SHA-256 c572d37d13ef0aaa2c41e9867d93604fe75992a10485f320ad9da89ceb7c13c8

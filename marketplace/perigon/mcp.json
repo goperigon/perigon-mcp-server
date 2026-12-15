@@ -3,7 +3,7 @@
   "mcpServers": {
     "perigon": {
       "type": "streamable-http",
-      "url": "https://mcp.perigon.io/v1/mcp",
+      "url": "https://mcp.perigon.io/v1/mcp?tools=all",
       "extensions": {
         "com.openai": {
           "auth": {
