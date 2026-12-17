@@ -126,21 +126,21 @@ export type MonitorLinkedInContentType =
 /** A blank `query` turns the channel off. */
 export interface MonitorXQuery {
   version: "V1";
-  query: string;
+  query: string | string[];
   searchType: MonitorXSearchType;
 }
 
 /** A blank `query` turns the channel off. */
 export interface MonitorRedditQuery {
   version: "V1";
-  query: string;
+  query: string | string[];
   subreddit?: string | null;
 }
 
 /** Active with a keyword, an author title, or any ID filter; `contentType` alone is not enough. */
 export interface MonitorLinkedInQuery {
   version: "V1";
-  keyword?: string | null;
+  keyword?: string | string[] | null;
   contentType?: MonitorLinkedInContentType | null;
   authorTitle?: string | null;
   mentionsOrganization?: number[] | null;

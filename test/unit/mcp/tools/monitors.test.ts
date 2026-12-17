@@ -524,10 +524,59 @@ describe("monitor social channels", () => {
 
   test("emits the LinkedIn filters without $ref pointers", () => {
     const schema = JSON.stringify(
-      zodToJsonSchema(buildUpdateMonitorArgs([SocialSource.LINKEDIN]))
+      zodToJsonSchema(buildUpdateMonitorArgs(ALL_SOURCES))
     );
     expect(schema).toContain("authorIndustry");
     expect(schema).not.toContain("$ref");
+  });
+
+  test("accepts string arrays (up to 10 queries) for X, Reddit, and LinkedIn", async () => {
+    const requests = captureRequests({ data: monitorDto });
+    await createMonitor(perigon())(
+      buildCreateMonitorArgs(ALL_SOURCES).parse({
+        ...socialOnlyBase,
+        xQuery: { query: ["from:nasa", "from:spacex"], searchType: "LATEST" },
+        redditQuery: { query: ["artemis", "starship"], subreddit: "space" },
+        linkedInQuery: { keyword: ["NASA AND Artemis", "SpaceX AND Starship"] }
+      })
+    );
+
+    expect(requests[0].body).toMatchObject({
+      xQuery: {
+        version: "V1",
+        query: ["from:nasa", "from:spacex"],
+        searchType: "LATEST"
+      },
+      redditQuery: {
+        version: "V1",
+        query: ["artemis", "starship"],
+        subreddit: "space"
+      },
+      linkedInQuery: {
+        version: "V1",
+        keyword: ["NASA AND Artemis", "SpaceX AND Starship"]
+      }
+    });
+
+    const args = buildCreateMonitorArgs(ALL_SOURCES);
+    expect(
+      args.safeParse({
+        ...socialOnlyBase,
+        xQuery: { query: Array.from({ length: 11 }, (_, i) => `q${i}`) }
+      }).success
+    ).toBe(false);
+    expect(
+      args.safeParse({
+        ...socialOnlyBase,
+        redditQuery: { query: [] }
+      }).success
+    ).toBe(false);
+    expect(
+      args.safeParse({
+        ...socialOnlyBase,
+        linkedInQuery: { keyword: ["   "] }
+      }).success
+    ).toBe(false);
   });
 
   test("rejects a create with no news or social query without sending a request", async () => {

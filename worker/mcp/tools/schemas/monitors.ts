@@ -533,40 +533,48 @@ export function buildMonitorQuery(
   } as MonitorQuery;
 }
 
-// Must match business-api-server's X_QUERY_MAX_LENGTH.
+// Must match business-api-server's SocialQueryValidationUtils caps.
 const X_QUERY_MAX_LENGTH = 468;
+const REDDIT_QUERY_MAX_LENGTH = 512;
+const SIGNAL_SOCIAL_MAX_QUERIES = 10;
+
+// Fresh Zod instances per call keep zodToJsonSchema free of internal $ref pointers.
+const singleSocialQueryString = (maxLength?: number) => {
+  const base = z.string().trim().min(1);
+  return maxLength !== undefined ? base.max(maxLength) : base;
+};
+
+const socialQueryStringOrArray = (maxLength?: number) =>
+  z.union([
+    singleSocialQueryString(maxLength),
+    z
+      .array(singleSocialQueryString(maxLength))
+      .min(1)
+      .max(SIGNAL_SOCIAL_MAX_QUERIES)
+  ]);
 
 export const monitorXQueryArgs = () =>
   z.object({
-    query: z
-      .string()
-      .trim()
-      .min(1)
-      .max(X_QUERY_MAX_LENGTH)
-      .describe(
-        'X search query using X operators, e.g. ("OpenAI" OR ChatGPT) lang:en -is:retweet. Accounts: from:handle (never a URL). Do not use since:, until:, since_time:, or until_time: — the monitor sets its own time window.'
-      ),
+    query: socialQueryStringOrArray(X_QUERY_MAX_LENGTH).describe(
+      'X query or array of up to 10 queries (max 468 chars each), e.g. ("OpenAI" OR ChatGPT) lang:en -is:retweet. Accounts: from:handle. Omit since:/until:/since_time:/until_time:.'
+    ),
     searchType: z
       .enum(["TOP", "LATEST", "MEDIA"])
       .default("LATEST")
-      .describe(
-        "LATEST: newest posts. TOP: higher-engagement posts. MEDIA: posts with images or video."
-      )
+      .describe("LATEST: newest; TOP: top engagement; MEDIA: images or video.")
   });
 
 export const monitorRedditQueryArgs = () =>
   z.object({
-    query: z
-      .string()
-      .trim()
-      .min(1)
-      .describe("Reddit search keywords. Do not use X operators."),
+    query: socialQueryStringOrArray(REDDIT_QUERY_MAX_LENGTH).describe(
+      "Reddit query or array of up to 10 queries (max 512 chars each). No X operators."
+    ),
     subreddit: z
       .string()
       .trim()
       .min(1)
       .optional()
-      .describe("Limit matches to one subreddit, without the r/ prefix.")
+      .describe("Optional subreddit without r/.")
   });
 
 const linkedInNumericIds = (description: string) =>
@@ -578,13 +586,10 @@ const linkedInMemberIds = (description: string) =>
 export const monitorLinkedInQueryArgs = () =>
   z
     .object({
-      keyword: z
-        .string()
-        .trim()
-        .min(1)
+      keyword: socialQueryStringOrArray()
         .optional()
         .describe(
-          'LinkedIn keyword search, not X operators. Uppercase AND, OR, NOT; quotes for exact phrases; parentheses group clauses. Example: ("OpenAI" OR "ChatGPT") AND layoffs. Optional when an author or ID filter is set.'
+          'LinkedIn keyword or array of up to 10 queries (max 5 uppercase AND/OR/NOT ops each). Optional when author or ID filters are set.'
         ),
       contentType: z
         .enum(["PHOTOS", "VIDEOS", "JOBS", "LIVE_VIDEOS", "DOCUMENTS"])
@@ -625,7 +630,7 @@ export const monitorLinkedInQueryArgs = () =>
     });
 
 function hasLinkedInSearchScope(query: {
-  keyword?: string;
+  keyword?: string | string[];
   authorTitle?: string;
   mentionsOrganization?: number[];
   fromMember?: string[];
@@ -634,8 +639,11 @@ function hasLinkedInSearchScope(query: {
   authorCompany?: number[];
   authorIndustry?: number[];
 }): boolean {
+  const hasKeyword = Array.isArray(query.keyword)
+    ? query.keyword.length > 0
+    : Boolean(query.keyword);
   return Boolean(
-    query.keyword ||
+    hasKeyword ||
       query.authorTitle ||
       query.mentionsOrganization?.length ||
       query.fromMember?.length ||
