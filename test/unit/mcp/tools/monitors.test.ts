@@ -530,14 +530,19 @@ describe("monitor social channels", () => {
     expect(schema).not.toContain("$ref");
   });
 
-  test("accepts string arrays (up to 10 queries) for X, Reddit, and LinkedIn", async () => {
+  test("accepts string arrays (up to 10 queries) for X, Reddit, LinkedIn, Podcast, and YouTube, and up to 200 Oriane keywords", async () => {
     const requests = captureRequests({ data: monitorDto });
+    const fiftyKeywords = Array.from({ length: 50 }, (_, i) => `kw-${i}`);
     await createMonitor(perigon())(
       buildCreateMonitorArgs(ALL_SOURCES).parse({
         ...socialOnlyBase,
         xQuery: { query: ["from:nasa", "from:spacex"], searchType: "LATEST" },
         redditQuery: { query: ["artemis", "starship"], subreddit: "space" },
-        linkedInQuery: { keyword: ["NASA AND Artemis", "SpaceX AND Starship"] }
+        linkedInQuery: { keyword: ["NASA AND Artemis", "SpaceX AND Starship"] },
+        podcastQuery: { query: ['"custom silicon"', '"AI chips"'], language: "en" },
+        youtubeQuery: { query: ['"earnings call"', '"product launch"'] },
+        instagramQuery: { keywords: fiftyKeywords },
+        tiktokQuery: { keywords: fiftyKeywords }
       })
     );
 
@@ -555,6 +560,23 @@ describe("monitor social channels", () => {
       linkedInQuery: {
         version: "V1",
         keyword: ["NASA AND Artemis", "SpaceX AND Starship"]
+      },
+      podcastQuery: {
+        version: "V1",
+        query: ['"custom silicon"', '"AI chips"'],
+        language: "en"
+      },
+      youtubeQuery: {
+        version: "V1",
+        query: ['"earnings call"', '"product launch"']
+      },
+      instagramQuery: {
+        version: 1,
+        keywords: fiftyKeywords
+      },
+      tiktokQuery: {
+        version: 1,
+        keywords: fiftyKeywords
       }
     });
 
@@ -574,7 +596,31 @@ describe("monitor social channels", () => {
     expect(
       args.safeParse({
         ...socialOnlyBase,
+        redditQuery: { query: "a".repeat(500), subreddit: "technology" }
+      }).success
+    ).toBe(false);
+    expect(
+      args.safeParse({
+        ...socialOnlyBase,
         linkedInQuery: { keyword: ["   "] }
+      }).success
+    ).toBe(false);
+    expect(
+      args.safeParse({
+        ...socialOnlyBase,
+        podcastQuery: { query: Array.from({ length: 11 }, (_, i) => `p${i}`) }
+      }).success
+    ).toBe(false);
+    expect(
+      args.safeParse({
+        ...socialOnlyBase,
+        youtubeQuery: { query: ["a".repeat(201)] }
+      }).success
+    ).toBe(false);
+    expect(
+      args.safeParse({
+        ...socialOnlyBase,
+        instagramQuery: { keywords: Array.from({ length: 201 }, (_, i) => `k${i}`) }
       }).success
     ).toBe(false);
   });

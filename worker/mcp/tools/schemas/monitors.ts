@@ -536,6 +536,8 @@ export function buildMonitorQuery(
 // Must match business-api-server's SocialQueryValidationUtils caps.
 const X_QUERY_MAX_LENGTH = 468;
 const REDDIT_QUERY_MAX_LENGTH = 512;
+const YOUTUBE_QUERY_MAX_LENGTH = 200;
+const ORIANE_STORED_MAX_KEYWORDS = 200;
 const SIGNAL_SOCIAL_MAX_QUERIES = 10;
 
 // Fresh Zod instances per call keep zodToJsonSchema free of internal $ref pointers.
@@ -565,17 +567,34 @@ export const monitorXQueryArgs = () =>
   });
 
 export const monitorRedditQueryArgs = () =>
-  z.object({
-    query: socialQueryStringOrArray(REDDIT_QUERY_MAX_LENGTH).describe(
-      "Reddit query or array of up to 10 queries (max 512 chars each). No X operators."
-    ),
-    subreddit: z
-      .string()
-      .trim()
-      .min(1)
-      .optional()
-      .describe("Optional subreddit without r/.")
-  });
+  z
+    .object({
+      query: socialQueryStringOrArray(REDDIT_QUERY_MAX_LENGTH).describe(
+        "Reddit query or array of up to 10 queries (max 512 chars each, including subreddit: prefix). No X operators."
+      ),
+      subreddit: z
+        .string()
+        .trim()
+        .min(1)
+        .optional()
+        .describe("Optional subreddit without r/.")
+    })
+    .superRefine((q, ctx) => {
+      const sub = q.subreddit?.trim().replace(/^r\//i, "");
+      if (!sub) return;
+      const entries = Array.isArray(q.query) ? q.query : [q.query];
+      const prefixLen = `subreddit:${sub} `.length;
+      for (const entry of entries) {
+        if (prefixLen + entry.length > REDDIT_QUERY_MAX_LENGTH) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ["query"],
+            message: `Reddit query including "subreddit:${sub} " prefix must be at most ${REDDIT_QUERY_MAX_LENGTH} characters.`
+          });
+          return;
+        }
+      }
+    });
 
 const linkedInNumericIds = (description: string) =>
   z.array(z.number().int().positive()).min(1).optional().describe(description);
@@ -659,10 +678,10 @@ const monitorKeywordQueryArgs = (platform: string) =>
     .object({
       keywords: z
         .array(z.string().trim().min(1).max(100))
-        .max(20)
+        .max(ORIANE_STORED_MAX_KEYWORDS)
         .optional()
         .describe(
-          `Up to 20 ${platform} keywords (OR across entries); matches captions, transcripts, on-screen text, and hashtags. Optional when handles is provided.`
+          `Up to ${ORIANE_STORED_MAX_KEYWORDS} ${platform} keywords (OR across entries, chunked in batches of 20); matches captions, transcripts, on-screen text, and hashtags. Optional when handles is provided.`
         ),
       matchMode: z
         .enum(["ALL_WORDS", "EXACT_PHRASE"])
@@ -722,13 +741,9 @@ export const monitorTikTokQueryArgs = () => monitorKeywordQueryArgs("TikTok");
 
 export const monitorPodcastQueryArgs = () =>
   z.object({
-    query: z
-      .string()
-      .trim()
-      .min(1)
-      .describe(
-        'Podcast transcript/title/description query (supports AND, OR, NOT, quotes, proximity "a b"~5, wildcards energ*).'
-      ),
+    query: socialQueryStringOrArray().describe(
+      'Podcast transcript/title/description query or array of up to 10 queries (max 50 terms each; supports AND, OR, NOT, quotes, proximity "a b"~5, wildcards energ*).'
+    ),
     language: z
       .string()
       .trim()
@@ -752,13 +767,10 @@ export const monitorPodcastQueryArgs = () =>
 export const monitorYoutubeQueryArgs = () =>
   z
     .object({
-      query: z
-        .string()
-        .trim()
-        .min(1)
+      query: socialQueryStringOrArray(YOUTUBE_QUERY_MAX_LENGTH)
         .optional()
         .describe(
-          "YouTube search syntax: terms, phrases, OR, -term, intitle:. No AND or parentheses. Optional when channelHandles is provided."
+          "YouTube search query or array of up to 10 queries (max 200 chars / 16 terms each): terms, phrases, OR, -term, intitle:. No AND or parentheses. Optional when channelHandles is provided."
         ),
       channelHandles: z
         .array(z.string().trim().min(1))
@@ -787,7 +799,12 @@ export const monitorYoutubeQueryArgs = () =>
         .describe("Also monitor YouTube Shorts (separate search per run).")
     })
     .refine(
-      (q) => Boolean(q.query?.trim()) || (q.channelHandles?.length ?? 0) > 0,
+      (q) => {
+        const hasQuery = Array.isArray(q.query)
+          ? q.query.some((item) => item.trim().length > 0)
+          : Boolean(q.query?.trim());
+        return hasQuery || (q.channelHandles?.length ?? 0) > 0;
+      },
       {
         message: "youtubeQuery needs a query or at least one channelHandle."
       }

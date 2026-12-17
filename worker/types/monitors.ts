@@ -193,7 +193,7 @@ export interface MonitorTikTokQuery {
 /** Transcript/title/description monitor query for podcast episodes. */
 export interface MonitorPodcastQuery {
   version: "V1";
-  query: string;
+  query: string | string[];
   language?: string | null;
   searchFields?: MonitorPodcastSearchField[] | null;
   hasGuests?: boolean | null;
@@ -203,7 +203,7 @@ export interface MonitorPodcastQuery {
 /** YouTube search/channel monitor query for videos and optional Shorts. */
 export interface MonitorYoutubeQuery {
   version: "V1";
-  query?: string | null;
+  query?: string | string[] | null;
   channelHandles?: string[] | null;
   language?: string | null;
   region?: string | null;
