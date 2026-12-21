@@ -166,8 +166,9 @@ describe("CHANNELS_REFERENCE", () => {
     expect(MCP_INSTRUCTIONS).toContain(CHANNELS_RESOURCE_URI);
     expect(CHANNELS_REFERENCE).toContain("## Channel fit matrix");
     expect(CHANNELS_REFERENCE).toContain("User-specified channels win");
-    expect(CHANNELS_REFERENCE).toContain("## Podcast deep-dive & sizing");
-    expect(CHANNELS_REFERENCE).toContain("minAudienceSize");
+    expect(CHANNELS_REFERENCE).toContain("## Podcast deep-dive");
+    expect(CHANNELS_REFERENCE).not.toContain("minAudienceSize");
+    expect(CHANNELS_REFERENCE).not.toContain("maxAudienceSize");
   });
 });
 

@@ -52,9 +52,8 @@ Match channels to the user's objective, audience, and monitor type instead of qu
    - *Executive/founder/investor commentary, macro/policy discourse, or industry TOPIC briefings (no watchlist)* → **News + Podcasts** (or News + X for breaking narratives).
    - *General brand/person reputation or breaking public reaction* → **News + X** (+ **Reddit** for community depth).
 
-## Podcast deep-dive & sizing
+## Podcast deep-dive
 - **High-value use cases:** (1) Executive/founder/VC guest appearances & strategic theses; (2) niche B2B/vertical practitioner product comparisons (DevTools, fintech, healthcare, defense, SaaS, CPG); (3) PR/comms earned-media audio mentions; (4) early narrative detection for weekly/monthly TOPIC briefings.
-- **Audience reach (\`minAudienceSize\` / \`maxAudienceSize\`):** Set a floor (e.g. 10,000–25,000) for mainstream PR/reach or to trim low-reach noise; **omit** on B2B/niche vertical topics where small practitioner shows carry the highest signal.
 - **Transcript query craft:** Include speech-to-text phonetic variants (\`("OpenAI" OR "Open AI")\`) and pair entities with event terms via proximity (\`"Acme acquisition"~15\`) in long transcripts.
 - **Constraints:** Not for minute-by-minute breaking alerts; does not run on monitors with a watchlist attached (explain this tradeoff if the user asks for both).
 `;
