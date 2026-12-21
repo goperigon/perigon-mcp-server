@@ -141,7 +141,7 @@ export function searchXPosts(
 export const xPostsTool = {
   name: "search_x_posts",
   title: "Search X posts",
-  description: `Search public posts on X (Twitter) by keyword, hashtag, or account, with likes/reposts/views. Use for social reaction, public opinion, and what specific accounts are saying — complementary to news search. ${SOCIAL_QUOTA_NOTE}`,
+  description: `Search public posts on X (Twitter) for real-time breaking reaction, rumors, and commentary by keyword, hashtag, or account. ${SOCIAL_QUOTA_NOTE}`,
   parameters: xPostsArgs,
   annotations: {
     readOnlyHint: true,

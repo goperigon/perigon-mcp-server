@@ -241,7 +241,7 @@ export function createMonitorToolForSources(
   if (fields.length === 0) return createMonitorTool;
   return {
     ...createMonitorTool,
-    description: `${createMonitorTool.description} Provide at least one news (query) or social (${fields.join(" / ")}) query. Omit query for a social-only monitor.`,
+    description: `${createMonitorTool.description} Provide at least one news (query) or social (${fields.join(" / ")}) query. Omit query for a social-only monitor. When the user specifies channels, enable strictly those; otherwise pick 1–2 highest-fit channels by objective (see perigon://reference/channels; podcasts do not run with watchlists).`,
     parameters: buildCreateMonitorArgs(socialSources)
   };
 }

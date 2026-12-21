@@ -3,7 +3,11 @@ import {
   buildInstructions,
   MCP_INSTRUCTIONS,
 } from "../../../worker/mcp/instructions";
-import { CHAINING_REFERENCE } from "../../../worker/mcp/reference-resources";
+import {
+  CHAINING_REFERENCE,
+  CHANNELS_REFERENCE,
+  CHANNELS_RESOURCE_URI,
+} from "../../../worker/mcp/reference-resources";
 import { resolveNewsToolsForSession } from "../../../worker/mcp/tool-registration";
 import { SIGNAL_TOOL_NAMES } from "../../../worker/mcp/tools/selection";
 import { Scopes, SocialSource } from "../../../worker/types/types";
@@ -154,6 +158,17 @@ describe("buildInstructions", () => {
     expect(text).not.toContain("get_api_access");
     expect(text).not.toContain("/account/billing");
     expect(MCP_INSTRUCTIONS).not.toContain("/account/billing");
+  });
+});
+
+describe("CHANNELS_REFERENCE", () => {
+  test("documents channel fit matrix, monitor precedence, and podcast guidance", () => {
+    expect(MCP_INSTRUCTIONS).toContain(CHANNELS_RESOURCE_URI);
+    expect(CHANNELS_REFERENCE).toContain("## Channel fit matrix");
+    expect(CHANNELS_REFERENCE).toContain("User-specified channels win");
+    expect(CHANNELS_REFERENCE).toContain("## Podcast deep-dive");
+    expect(CHANNELS_REFERENCE).not.toContain("minAudienceSize");
+    expect(CHANNELS_REFERENCE).not.toContain("maxAudienceSize");
   });
 });
 

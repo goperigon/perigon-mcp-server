@@ -173,7 +173,7 @@ export function searchYoutubeVideos(
 export const youtubeVideosTool = {
   name: "search_youtube_videos",
   title: "Search YouTube videos",
-  description: `Search YouTube videos or Shorts by keyword. Videos include exact publish dates and short description excerpts; Shorts return only id, title, URL, and view count. Transcripts are not included. ${SOCIAL_QUOTA_NOTE}`,
+  description: `Search YouTube videos or Shorts for product reviews/teardowns, market explainers, creator deep-dives, and keynotes (titles, descriptions, tags; no transcripts; Shorts return minimal fields). ${SOCIAL_QUOTA_NOTE}`,
   parameters: youtubeVideosArgs,
   annotations: {
     readOnlyHint: true,

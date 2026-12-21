@@ -138,7 +138,7 @@ export function searchTikTokPosts(
 export const tikTokPostsTool = {
   name: "search_tiktok_posts",
   title: "Search TikTok posts",
-  description: `Search public TikTok videos and photo posts by keyword and/or account handle, newest first. Supports handles, excludeHandles, language, country, searchFields, and excludeKeywords. Matches captions, spoken transcripts, on-screen text, and hashtags. ${SOCIAL_QUOTA_NOTE}`,
+  description: `Search public TikTok videos and photo posts for consumer/DTC trends, viral creator reactions, and product reviews (~6h index lag). Matches captions, transcripts, on-screen text, and hashtags by keywords and/or handles. ${SOCIAL_QUOTA_NOTE}`,
   parameters: tikTokPostsArgs,
   annotations: {
     readOnlyHint: true,

@@ -144,7 +144,7 @@ export function searchRedditPosts(
 export const redditPostsTool = {
   name: "search_reddit_posts",
   title: "Search Reddit posts",
-  description: `Search Reddit posts by keyword, optionally within one subreddit, with score and comment counts. Use for community discussion, user experiences, and grassroots sentiment. ${SOCIAL_QUOTA_NOTE}`,
+  description: `Search Reddit posts for candid practitioner, developer, and consumer discussions, product pain points, and competitor comparisons (optionally within one subreddit). ${SOCIAL_QUOTA_NOTE}`,
   parameters: redditPostsArgs,
   annotations: {
     readOnlyHint: true,
