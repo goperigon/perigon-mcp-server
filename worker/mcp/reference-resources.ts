@@ -20,12 +20,44 @@ import type { CapabilityReport } from "./capabilities";
 
 export const FIELDS_RESOURCE_URI = "perigon://reference/fields";
 export const CHAINING_RESOURCE_URI = "perigon://reference/chaining";
+export const CHANNELS_RESOURCE_URI = "perigon://reference/channels";
 export const ENTITLEMENTS_RESOURCE_URI = "perigon://reference/entitlements";
 export const CHARTS_RESOURCE_URI = "perigon://reference/charts";
 
 export const FIELDS_REFERENCE = GENERATED_FIELDS_REFERENCE;
 
 export const CHAINING_REFERENCE = GENERATED_CHAINING_REFERENCE;
+
+export const CHANNELS_REFERENCE = `\
+# Channel Selection & Podcast Intelligence Playbook
+
+Match channels to the user's objective, audience, and monitor type instead of querying every channel or defaulting everything to News.
+
+## Channel fit matrix
+- **News & web** — Authoritative reporting, official announcements, filings, regulatory/legal facts, volume & sentiment baselines. Default for verified events and quantitative stats.
+- **X** — Fastest real-time breaking signal, rumors, live reaction, and commentary from journalists, politicians, tech, finance, and sports. High velocity/noise; weak for nuanced depth.
+- **LinkedIn** — B2B & enterprise signal: executive commentary, GTM/product launches, partnerships, hiring/layoff sentiment, and role-specific personas (\`authorTitle\`). ~30-day search window; treat company/employee posts as affiliated.
+- **Reddit** — Candid practitioner, developer, and consumer feedback: product pain points, bugs/outages, competitor comparisons, and niche communities (\`r/...\`). High authenticity; slower than X for breaking news.
+- **Instagram & TikTok** — Consumer/DTC/retail/beauty/food/travel/entertainment/culture: creator adoption, visual product reviews, viral trends. Matches captions, hashtags, spoken transcripts, and on-screen text; ~6+ hr index lag (trends/mentions, not breaking alerts).
+- **Podcasts** — Long-form unscripted spoken commentary (30–120m interviews): executive/founder/investor theses, candid practitioner product comparisons, PR/earned-media audio attribution, and early industry/policy narratives before mainstream press. Production/transcription lag (not breaking alerts); unavailable on watchlist monitors.
+- **YouTube** — Product reviews/teardowns, earnings/market explainers, creator deep-dives, and keynotes. Searches titles, descriptions, and tags (no spoken transcripts).
+
+## Choosing channels for monitors (\`create_monitor\` / \`update_monitor\`)
+1. **User-specified channels win:** If the user names which channels they want (e.g. "news and LinkedIn", "only on podcasts", "news only"), enable strictly those channels. Never auto-enable unrequested social/podcast/YouTube channels.
+2. **When channels are unspecified (pick 1–2 highest-fit complements alongside News from the session's enabled sources):**
+   - *Regulatory, legal, compliance, filings, M&A/financial-risk EVENTs* → **News only**.
+   - *B2B, enterprise, SaaS, executive, GTM, hiring/layoff MENTIONS or TOPIC briefings* → **News + LinkedIn** (recommend Podcasts or X as follow-up).
+   - *Consumer, DTC, retail, beauty, food, entertainment, creator MENTIONS or TOPIC briefings* → **News + X + Reddit** (or **Instagram/TikTok** when creator/visual/short-video trends are central).
+   - *Developer, technical, product feedback, bugs/outages, competitor comparisons* → **News + Reddit** (+ **X** for real-time outages).
+   - *Executive/founder/investor commentary, macro/policy discourse, or industry TOPIC briefings (no watchlist)* → **News + Podcasts** (or News + X for breaking narratives).
+   - *General brand/person reputation or breaking public reaction* → **News + X** (+ **Reddit** for community depth).
+
+## Podcast deep-dive & sizing
+- **High-value use cases:** (1) Executive/founder/VC guest appearances & strategic theses; (2) niche B2B/vertical practitioner product comparisons (DevTools, fintech, healthcare, defense, SaaS, CPG); (3) PR/comms earned-media audio mentions; (4) early narrative detection for weekly/monthly TOPIC briefings.
+- **Audience reach (\`minAudienceSize\` / \`maxAudienceSize\`):** Set a floor (e.g. 10,000–25,000) for mainstream PR/reach or to trim low-reach noise; **omit** on B2B/niche vertical topics where small practitioner shows carry the highest signal.
+- **Transcript query craft:** Include speech-to-text phonetic variants (\`("OpenAI" OR "Open AI")\`) and pair entities with event terms via proximity (\`"Acme acquisition"~15\`) in long transcripts.
+- **Constraints:** Not for minute-by-minute breaking alerts; does not run on monitors with a watchlist attached (explain this tradeoff if the user asks for both).
+`;
 
 export const CHARTS_REFERENCE = `\
 # Signal Insights chart rules (CRITICAL)

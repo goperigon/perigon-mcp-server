@@ -41,7 +41,7 @@ Monitors have a classificationType (distinct from the news `topic` taxonomy):
 3. By monitor type:
    - **EVENT / MENTIONS:** `get_monitor_events` for structured events, summaries, entities, and related articles.
    - **TOPIC:** `get_monitor_newsletters` for scheduled briefings; `get_monitor_summaries` for rolling AI summary history.
-4. **Mutations:** Only call `set_monitor_status`, `create_monitor`, or `update_monitor` when the user explicitly requests a status change or new/updated monitor. Both `create_monitor` and `update_monitor` are available by default and in the monitoring profile.
+4. **Mutations:** Only call `set_monitor_status`, `create_monitor`, or `update_monitor` when the user explicitly requests a status change or new/updated monitor. `create_monitor` is in the default session. `update_monitor` is not; reconnect with `?tools=all` or `?tools=monitoring` to edit an existing monitor.
 
 ## Signal Insights analysis
 

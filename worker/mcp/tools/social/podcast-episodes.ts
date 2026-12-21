@@ -187,7 +187,7 @@ export function searchPodcastEpisodes(
 export const podcastEpisodesTool = {
   name: "search_podcast_episodes",
   title: "Search podcast episodes",
-  description: `Search podcast episodes by what is said in them, newest first. Returns summaries and matching transcript/title/description highlights, not full transcripts. ${SOCIAL_QUOTA_NOTE}`,
+  description: `Search podcast episodes by transcripts, titles, and descriptions, newest first. Best for exec/founder/investor interviews, candid B2B/practitioner product comparisons, earned-media audio, and early industry narratives. Returns summaries and highlights, not full transcripts. ${SOCIAL_QUOTA_NOTE}`,
   parameters: podcastEpisodesArgs,
   annotations: {
     readOnlyHint: true,

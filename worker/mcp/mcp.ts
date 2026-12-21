@@ -26,10 +26,12 @@ import { deriveCapabilities, entitlementNoteForTool } from "./capabilities";
 import {
   FIELDS_RESOURCE_URI,
   CHAINING_RESOURCE_URI,
+  CHANNELS_RESOURCE_URI,
   ENTITLEMENTS_RESOURCE_URI,
   CHARTS_RESOURCE_URI,
   FIELDS_REFERENCE,
   CHAINING_REFERENCE,
+  CHANNELS_REFERENCE,
   CHARTS_REFERENCE,
   renderEntitlementsReference,
 } from "./reference-resources";
@@ -182,6 +184,11 @@ export class PerigonMCP extends McpAgent<Env, unknown, Props> {
       "perigon-reference-chaining",
       CHAINING_RESOURCE_URI,
       CHAINING_REFERENCE,
+    );
+    registerText(
+      "perigon-reference-channels",
+      CHANNELS_RESOURCE_URI,
+      CHANNELS_REFERENCE,
     );
     registerText(
       "perigon-reference-charts",

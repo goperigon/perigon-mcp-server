@@ -252,7 +252,7 @@ export function updateMonitorToolForSources(
   if (fields.length === 0) return updateMonitorTool;
   return {
     ...updateMonitorTool,
-    description: `${updateMonitorTool.description} Each social query (${fields.join(" / ")}) adds or replaces that channel's filter. A null social query removes that channel. Setting query: null removes news. At least one channel must remain.`,
+    description: `${updateMonitorTool.description} Each social query (${fields.join(" / ")}) adds or replaces that channel; null removes it; query: null removes news. At least one channel must remain. See perigon://reference/channels when recommending channel changes.`,
     parameters: buildUpdateMonitorArgs(socialSources)
   };
 }
