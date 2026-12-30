@@ -524,10 +524,105 @@ describe("monitor social channels", () => {
 
   test("emits the LinkedIn filters without $ref pointers", () => {
     const schema = JSON.stringify(
-      zodToJsonSchema(buildUpdateMonitorArgs([SocialSource.LINKEDIN]))
+      zodToJsonSchema(buildUpdateMonitorArgs(ALL_SOURCES))
     );
     expect(schema).toContain("authorIndustry");
     expect(schema).not.toContain("$ref");
+  });
+
+  test("accepts string arrays (up to 10 queries) for X, Reddit, LinkedIn, Podcast, and YouTube, and up to 200 Oriane keywords", async () => {
+    const requests = captureRequests({ data: monitorDto });
+    const fiftyKeywords = Array.from({ length: 50 }, (_, i) => `kw-${i}`);
+    await createMonitor(perigon())(
+      buildCreateMonitorArgs(ALL_SOURCES).parse({
+        ...socialOnlyBase,
+        xQuery: { query: ["from:nasa", "from:spacex"], searchType: "LATEST" },
+        redditQuery: { query: ["artemis", "starship"], subreddit: "space" },
+        linkedInQuery: { keyword: ["NASA AND Artemis", "SpaceX AND Starship"] },
+        podcastQuery: { query: ['"custom silicon"', '"AI chips"'], language: "en" },
+        youtubeQuery: { query: ['"earnings call"', '"product launch"'] },
+        instagramQuery: { keywords: fiftyKeywords },
+        tiktokQuery: { keywords: fiftyKeywords }
+      })
+    );
+
+    expect(requests[0].body).toMatchObject({
+      xQuery: {
+        version: "V1",
+        query: ["from:nasa", "from:spacex"],
+        searchType: "LATEST"
+      },
+      redditQuery: {
+        version: "V1",
+        query: ["artemis", "starship"],
+        subreddit: "space"
+      },
+      linkedInQuery: {
+        version: "V1",
+        keyword: ["NASA AND Artemis", "SpaceX AND Starship"]
+      },
+      podcastQuery: {
+        version: "V1",
+        query: ['"custom silicon"', '"AI chips"'],
+        language: "en"
+      },
+      youtubeQuery: {
+        version: "V1",
+        query: ['"earnings call"', '"product launch"']
+      },
+      instagramQuery: {
+        version: 1,
+        keywords: fiftyKeywords
+      },
+      tiktokQuery: {
+        version: 1,
+        keywords: fiftyKeywords
+      }
+    });
+
+    const args = buildCreateMonitorArgs(ALL_SOURCES);
+    expect(
+      args.safeParse({
+        ...socialOnlyBase,
+        xQuery: { query: Array.from({ length: 11 }, (_, i) => `q${i}`) }
+      }).success
+    ).toBe(false);
+    expect(
+      args.safeParse({
+        ...socialOnlyBase,
+        redditQuery: { query: [] }
+      }).success
+    ).toBe(false);
+    expect(
+      args.safeParse({
+        ...socialOnlyBase,
+        redditQuery: { query: "a".repeat(500), subreddit: "technology" }
+      }).success
+    ).toBe(false);
+    expect(
+      args.safeParse({
+        ...socialOnlyBase,
+        linkedInQuery: { keyword: ["   "] }
+      }).success
+    ).toBe(false);
+    expect(
+      args.safeParse({
+        ...socialOnlyBase,
+        podcastQuery: { query: Array.from({ length: 11 }, (_, i) => `p${i}`) }
+      }).success
+    ).toBe(false);
+    expect(
+      args.safeParse({
+        ...socialOnlyBase,
+        youtubeQuery: { query: ["a".repeat(201)] }
+      }).success
+    ).toBe(false);
+    expect(
+      args.safeParse({
+        ...socialOnlyBase,
+        instagramQuery: { keywords: Array.from({ length: 201 }, (_, i) => `k${i}`) }
+      }).success
+    ).toBe(false);
   });
 
   test("rejects a create with no news or social query without sending a request", async () => {

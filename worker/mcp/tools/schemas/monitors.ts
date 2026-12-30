@@ -533,41 +533,68 @@ export function buildMonitorQuery(
   } as MonitorQuery;
 }
 
-// Must match business-api-server's X_QUERY_MAX_LENGTH.
+// Must match business-api-server's SocialQueryValidationUtils caps.
 const X_QUERY_MAX_LENGTH = 468;
+const REDDIT_QUERY_MAX_LENGTH = 512;
+const YOUTUBE_QUERY_MAX_LENGTH = 200;
+const ORIANE_STORED_MAX_KEYWORDS = 200;
+const SIGNAL_SOCIAL_MAX_QUERIES = 10;
+
+// Fresh Zod instances per call keep zodToJsonSchema free of internal $ref pointers.
+const singleSocialQueryString = (maxLength?: number) => {
+  const base = z.string().trim().min(1);
+  return maxLength !== undefined ? base.max(maxLength) : base;
+};
+
+const socialQueryStringOrArray = (maxLength?: number) =>
+  z.union([
+    singleSocialQueryString(maxLength),
+    z
+      .array(singleSocialQueryString(maxLength))
+      .min(1)
+      .max(SIGNAL_SOCIAL_MAX_QUERIES)
+  ]);
 
 export const monitorXQueryArgs = () =>
   z.object({
-    query: z
-      .string()
-      .trim()
-      .min(1)
-      .max(X_QUERY_MAX_LENGTH)
-      .describe(
-        'X search query using X operators, e.g. ("OpenAI" OR ChatGPT) lang:en -is:retweet. Accounts: from:handle (never a URL). Do not use since:, until:, since_time:, or until_time: — the monitor sets its own time window.'
-      ),
+    query: socialQueryStringOrArray(X_QUERY_MAX_LENGTH).describe(
+      'X query or array of up to 10 queries (max 468 chars each), e.g. ("OpenAI" OR ChatGPT) lang:en -is:retweet. Accounts: from:handle. Omit since:/until:/since_time:/until_time:.'
+    ),
     searchType: z
       .enum(["TOP", "LATEST", "MEDIA"])
       .default("LATEST")
-      .describe(
-        "LATEST: newest posts. TOP: higher-engagement posts. MEDIA: posts with images or video."
-      )
+      .describe("LATEST: newest; TOP: top engagement; MEDIA: images or video.")
   });
 
 export const monitorRedditQueryArgs = () =>
-  z.object({
-    query: z
-      .string()
-      .trim()
-      .min(1)
-      .describe("Reddit search keywords. Do not use X operators."),
-    subreddit: z
-      .string()
-      .trim()
-      .min(1)
-      .optional()
-      .describe("Limit matches to one subreddit, without the r/ prefix.")
-  });
+  z
+    .object({
+      query: socialQueryStringOrArray(REDDIT_QUERY_MAX_LENGTH).describe(
+        "Reddit query or array of up to 10 queries (max 512 chars each, including subreddit: prefix). No X operators."
+      ),
+      subreddit: z
+        .string()
+        .trim()
+        .min(1)
+        .optional()
+        .describe("Optional subreddit without r/.")
+    })
+    .superRefine((q, ctx) => {
+      const sub = q.subreddit?.trim().replace(/^r\//i, "");
+      if (!sub) return;
+      const entries = Array.isArray(q.query) ? q.query : [q.query];
+      const prefixLen = `subreddit:${sub} `.length;
+      for (const entry of entries) {
+        if (prefixLen + entry.length > REDDIT_QUERY_MAX_LENGTH) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ["query"],
+            message: `Reddit query including "subreddit:${sub} " prefix must be at most ${REDDIT_QUERY_MAX_LENGTH} characters.`
+          });
+          return;
+        }
+      }
+    });
 
 const linkedInNumericIds = (description: string) =>
   z.array(z.number().int().positive()).min(1).optional().describe(description);
@@ -578,13 +605,10 @@ const linkedInMemberIds = (description: string) =>
 export const monitorLinkedInQueryArgs = () =>
   z
     .object({
-      keyword: z
-        .string()
-        .trim()
-        .min(1)
+      keyword: socialQueryStringOrArray()
         .optional()
         .describe(
-          'LinkedIn keyword search, not X operators. Uppercase AND, OR, NOT; quotes for exact phrases; parentheses group clauses. Example: ("OpenAI" OR "ChatGPT") AND layoffs. Optional when an author or ID filter is set.'
+          'LinkedIn keyword or array of up to 10 queries (max 5 uppercase AND/OR/NOT ops each). Optional when author or ID filters are set.'
         ),
       contentType: z
         .enum(["PHOTOS", "VIDEOS", "JOBS", "LIVE_VIDEOS", "DOCUMENTS"])
@@ -625,7 +649,7 @@ export const monitorLinkedInQueryArgs = () =>
     });
 
 function hasLinkedInSearchScope(query: {
-  keyword?: string;
+  keyword?: string | string[];
   authorTitle?: string;
   mentionsOrganization?: number[];
   fromMember?: string[];
@@ -634,8 +658,11 @@ function hasLinkedInSearchScope(query: {
   authorCompany?: number[];
   authorIndustry?: number[];
 }): boolean {
+  const hasKeyword = Array.isArray(query.keyword)
+    ? query.keyword.length > 0
+    : Boolean(query.keyword);
   return Boolean(
-    query.keyword ||
+    hasKeyword ||
       query.authorTitle ||
       query.mentionsOrganization?.length ||
       query.fromMember?.length ||
@@ -651,10 +678,10 @@ const monitorKeywordQueryArgs = (platform: string) =>
     .object({
       keywords: z
         .array(z.string().trim().min(1).max(100))
-        .max(20)
+        .max(ORIANE_STORED_MAX_KEYWORDS)
         .optional()
         .describe(
-          `Up to 20 ${platform} keywords (OR across entries); matches captions, transcripts, on-screen text, and hashtags. Optional when handles is provided.`
+          `Up to ${ORIANE_STORED_MAX_KEYWORDS} ${platform} keywords (OR across entries, chunked in batches of 20); matches captions, transcripts, on-screen text, and hashtags. Optional when handles is provided.`
         ),
       matchMode: z
         .enum(["ALL_WORDS", "EXACT_PHRASE"])
@@ -714,13 +741,9 @@ export const monitorTikTokQueryArgs = () => monitorKeywordQueryArgs("TikTok");
 
 export const monitorPodcastQueryArgs = () =>
   z.object({
-    query: z
-      .string()
-      .trim()
-      .min(1)
-      .describe(
-        'Podcast transcript/title/description query (supports AND, OR, NOT, quotes, proximity "a b"~5, wildcards energ*).'
-      ),
+    query: socialQueryStringOrArray().describe(
+      'Podcast transcript/title/description query or array of up to 10 queries (max 50 terms each; supports AND, OR, NOT, quotes, proximity "a b"~5, wildcards energ*).'
+    ),
     language: z
       .string()
       .trim()
@@ -744,13 +767,10 @@ export const monitorPodcastQueryArgs = () =>
 export const monitorYoutubeQueryArgs = () =>
   z
     .object({
-      query: z
-        .string()
-        .trim()
-        .min(1)
+      query: socialQueryStringOrArray(YOUTUBE_QUERY_MAX_LENGTH)
         .optional()
         .describe(
-          "YouTube search syntax: terms, phrases, OR, -term, intitle:. No AND or parentheses. Optional when channelHandles is provided."
+          "YouTube search query or array of up to 10 queries (max 200 chars / 16 terms each): terms, phrases, OR, -term, intitle:. No AND or parentheses. Optional when channelHandles is provided."
         ),
       channelHandles: z
         .array(z.string().trim().min(1))
@@ -779,7 +799,12 @@ export const monitorYoutubeQueryArgs = () =>
         .describe("Also monitor YouTube Shorts (separate search per run).")
     })
     .refine(
-      (q) => Boolean(q.query?.trim()) || (q.channelHandles?.length ?? 0) > 0,
+      (q) => {
+        const hasQuery = Array.isArray(q.query)
+          ? q.query.some((item) => item.trim().length > 0)
+          : Boolean(q.query?.trim());
+        return hasQuery || (q.channelHandles?.length ?? 0) > 0;
+      },
       {
         message: "youtubeQuery needs a query or at least one channelHandle."
       }
