@@ -36,7 +36,7 @@ Endpoint: `https://mcp.perigon.io/v1/mcp`
 
 The bare URL registers the default tool set: news search, stats, interactive research views, monitor creation and editing, Signal Insights, and the social tools your organization can use. Use `https://mcp.perigon.io/v1/mcp?tools=all` to also register the platform tools (watchlists, source groups, contact points). See [Choosing tools](#choosing-tools).
 
-Try it in the [playground](https://perigon.io/mcp) (requires a signed-in [Perigon dashboard](https://perigon.io) session). Human-oriented setup: [perigon.io/docs/api/mcp](https://perigon.io/docs/api/mcp). **Install with an agent:** pass [perigon.io/mcp.md](https://perigon.io/mcp.md) to your AI client and follow the steps (OAuth sign-in, no API key in chat).
+Try it in the [playground](https://perigon.io/mcp) (requires a signed-in [Perigon dashboard](https://perigon.io) session; read-only, no API key needed). Human-oriented setup: [perigon.io/docs/api/mcp](https://perigon.io/docs/api/mcp). **Install with an agent:** pass [perigon.io/mcp.md](https://perigon.io/mcp.md) to your AI client and follow the steps (OAuth sign-in, no API key in chat).
 
 #### OAuth (recommended)
 
@@ -89,7 +89,7 @@ Then run `codex mcp login perigon`.
 
 #### API key (scripts and pinned keys)
 
-Use when the client cannot complete OAuth or you need a fixed key in config. Keys from [perigon.io/dev/keys](https://perigon.io/dev/keys).
+Use when the client cannot complete OAuth or you need a fixed key in config. Create a key at [perigon.io/dev/keys](https://perigon.io/dev/keys), with write access if you need the [write tools](#write-access).
 
 **Native Streamable HTTP:**
 
@@ -168,7 +168,17 @@ Unauthenticated requests receive `401` with a `WWW-Authenticate` header pointing
 
 #### API key
 
-Create or copy a key at [perigon.io/dev/keys](https://perigon.io/dev/keys) and set it in the client’s `Authorization` header (see Quick start examples). Scopes and quotas follow that key.
+Create a key at [perigon.io/dev/keys](https://perigon.io/dev/keys) and set it in the client’s `Authorization` header (see Quick start examples). Scopes and quotas follow that key.
+
+#### Write access
+
+These tools change data in your organization, so they need an OAuth sign-in or an API key with write access:
+
+- `create_monitor`, `update_monitor`, `set_monitor_status`
+- `create_watchlist`, `update_watchlist`
+- `create_source_group`, `update_source_group`
+
+With a read-only API key they are not registered, even when requested through `?tools=`. All other tools work the same.
 
 ---
 
@@ -185,7 +195,7 @@ https://mcp.perigon.io/v1/mcp?tools=all
 
 - Comma-separated tool names, profile aliases, or a mix.
 - A filter replaces the default set rather than adding to it: `?tools=update_monitor` registers only `update_monitor`. Combine profiles and names to keep more, for example `?tools=research,monitoring`.
-- The filter intersects with what your credentials allow (API key scopes or your org’s MCP access for OAuth). It cannot expand access.
+- The filter intersects with what your credentials allow (API key scopes and [write access](#write-access), or your org’s MCP access for OAuth). It cannot expand access.
 - Omit the parameter or pass an empty value → default set. Opt-in tools (such as watchlists) stay off unless requested, which keeps the tool list smaller.
 - Pass `all` → scope-allowed default tools plus every opt-in catalogue tool (platform helpers, `get_source_by_id`, `get_top_topics`, `get_story_stats`, and the rest). Scope-gated search tools still require the matching permission.
 - Unknown names are dropped. If every name is unknown, the default set is used.
@@ -276,7 +286,7 @@ Always on for any valid key. Prefer these over counting search results by hand.
 
 #### Monitors
 
-All monitor tools are available by default.
+All monitor tools are available by default. `create_monitor`, `update_monitor`, and `set_monitor_status` need [write access](#write-access).
 
 | Tool | Availability | Description |
 |------|--------------|-------------|
@@ -295,7 +305,7 @@ EVENT and MENTIONS monitors need a `dataSchema` field named `eventType` (STRING 
 
 #### Platform
 
-All of these are opt-in. `get_source_by_id` and `get_top_topics` are also in `research`. `get_story_stats` is name-only.
+All of these are opt-in. `get_source_by_id` and `get_top_topics` are also in `research`. `get_story_stats` is name-only. The create and update tools need [write access](#write-access).
 
 | Tool | Availability | Description |
 |------|--------------|-------------|
@@ -413,7 +423,7 @@ This repo uses [Bun](https://bun.sh/). Copy [`.dev.vars.example`](./.dev.vars.ex
 | Variable | Required | Description |
 |----------|----------|-------------|
 | `ANTHROPIC_API_KEY` | Yes | Must be set for the worker to start; any non-empty value works. A real key is only needed for playground chat (`/v1/api/chat`). |
-| `PERIGON_API_KEY` | Playground | Playground default key when testing with a manual API key. |
+| `PERIGON_API_KEY` | Optional | Used by the smoke tests and `scripts/capture-research-preview.ts`. The playground uses your Perigon sign-in instead. |
 | `PERIGON_API_URL` | Optional | Perigon API base URL. Defaults in [`wrangler.jsonc`](./wrangler.jsonc) for local dev. |
 | `PERIGON_APP_URL` | Optional | App base URL for the OAuth consent page linked from discovery metadata. |
 | `MCP_PUBLIC_URL` | Optional | Public MCP origin used in OAuth metadata (defaults to local dev URL). |

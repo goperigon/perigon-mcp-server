@@ -42,7 +42,7 @@ Match channels to the user's objective, audience, and monitor type instead of qu
 - **Podcasts** — Long-form unscripted spoken commentary (30–120m interviews): executive/founder/investor theses, candid practitioner product comparisons, PR/earned-media audio attribution, and early industry/policy narratives before mainstream press. Production/transcription lag (not breaking alerts); unavailable on watchlist monitors.
 - **YouTube** — Product reviews/teardowns, earnings/market explainers, creator deep-dives, and keynotes. Searches titles, descriptions, and tags (no spoken transcripts).
 
-## Choosing channels for monitors (\`create_monitor\` / \`update_monitor\`)
+## Choosing channels for monitors
 1. **User-specified channels win:** If the user names which channels they want (e.g. "news and LinkedIn", "only on podcasts", "news only"), enable strictly those channels. Never auto-enable unrequested social/podcast/YouTube channels.
 2. **When channels are unspecified (pick 1–2 highest-fit complements alongside News from the session's enabled sources):**
    - *Regulatory, legal, compliance, filings, M&A/financial-risk EVENTs* → **News only**.

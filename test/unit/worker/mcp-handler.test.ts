@@ -190,6 +190,33 @@ describe("handleMCP tool filter forwarding", () => {
   });
 });
 
+describe("handleMCP credential role", () => {
+  test("introspects an access token on every request and forwards its role", async () => {
+    introspectionSucceeds = true;
+    introspectionSuccess = { scopes: [], organizationId: 1, role: "READ" };
+    const token = testJwt({
+      aud: "perigon-api-access",
+      exp: Math.floor(Date.now() / 1000) + 900,
+    });
+    introspectionSpy.mockClear();
+
+    await handleMCP(mcpRequest(`Bearer ${token}`), env, ctx);
+    await handleMCP(mcpRequest(`Bearer ${token}`), env, ctx);
+
+    expect(sessionPropsFromDispatch?.role).toBe("READ");
+    expect(introspectionSpy).toHaveBeenCalledTimes(2);
+  });
+
+  test("leaves the role unset when the API doesn't report one", async () => {
+    introspectionSucceeds = true;
+    introspectionSuccess = { scopes: [], organizationId: 1 };
+
+    await handleMCP(mcpRequest("Bearer test-key-no-role"), env, ctx);
+
+    expect(sessionPropsFromDispatch?.role).toBeUndefined();
+  });
+});
+
 describe("handleMCP social sources", () => {
   test("forwards the introspected social sources to the session", async () => {
     introspectionSucceeds = true;

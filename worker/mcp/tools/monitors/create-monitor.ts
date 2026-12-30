@@ -222,7 +222,7 @@ export const createMonitorTool = {
   name: "create_monitor",
   title: "Create monitor",
   description:
-    "Create a Perigon monitor for events, mentions, or scheduled briefings at the user's request. Defaults to DRAFT. Use ACTIVE only on explicit request. It starts background processing and can send notifications to configured contact points. Delivered notifications cannot be recalled. ACTIVE TOPIC requires schedulePolicy and newsletterConfig. For EVENT and MENTIONS, dataSchema.schema.eventType must be a required, non-null STRING or ENUM. The server adds it as STRING if omitted.",
+    "Create a Perigon monitor for events, mentions, or scheduled briefings at the user's request. Defaults to DRAFT. Use ACTIVE only on explicit request. It starts background processing and can send notifications to configured contact points. Delivered notifications cannot be recalled. ACTIVE TOPIC requires schedulePolicy and newsletterConfig. For EVENT and MENTIONS, dataSchema.schema.eventType must be a required, non-null STRING or ENUM. The server adds it as STRING if omitted. Needs an OAuth sign-in or an API key with write access.",
   parameters: createMonitorArgs,
   annotations: {
     readOnlyHint: false,

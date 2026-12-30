@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useChat } from "@ai-sdk/react";
 import type { UIMessage } from "ai";
 import { useAuth } from "@/lib/auth-context";
-import { useApiKeys } from "@/lib/api-keys-context";
 import { createChatTransport } from "@/lib/chat-transport";
 import {
   clearMessagesFromStorage,
@@ -13,27 +12,15 @@ import { useAutoScroll } from "@/hooks/use-auto-scroll";
 import { useClipboard } from "@/hooks/use-clipboard";
 import { useErrorToast } from "@/hooks/use-error-toast";
 import { usePersistedMessages } from "@/hooks/use-persisted-messages";
-import {
-  ApiKeysErrorAlert,
-  ErrorToast,
-  NoApiKeyAlert,
-} from "./chat/chat-alerts";
+import { ErrorToast } from "./chat/chat-alerts";
 import { ChatInput } from "./chat/chat-input";
 import { MessageList } from "./chat/message-list";
 import { ToolSelectorDialog } from "./chat/tool-selector-dialog";
 import { TOOL_COUNT } from "@/lib/mcp-tools";
 
-const isAuthError = (error: Error) => error.message.includes("401");
-
 export default function ChatPlayground() {
-  const { secret, invalidate, isAuthenticated } = useAuth();
-  const {
-    selectedPerigonKey,
-    isLoadingApiKeys,
-    apiKeysError,
-    hasNoApiKeys,
-    ensureApiKeysLoaded,
-  } = useApiKeys();
+  const { user, isAuthenticated, isPerigonAuthenticated, checkPerigonAuth } =
+    useAuth();
 
   const [initialMessages] = useState<UIMessage[]>(loadMessagesFromStorage);
   const [input, setInput] = useState("");
@@ -51,17 +38,18 @@ export default function ChatPlayground() {
   selectedToolNamesRef.current = selectedToolNames;
 
   // Recompute on auth changes so a fresh chat instance is mounted.
-  const chatId = `${secret ?? "no-auth"}-${selectedPerigonKey?.id ?? "no-key"}`;
+  const chatId = `chat-${user?.id ?? "no-auth"}`;
+
+  const checkPerigonAuthRef = useRef(checkPerigonAuth);
+  checkPerigonAuthRef.current = checkPerigonAuth;
 
   const transport = useMemo(
     () =>
       createChatTransport({
-        secret,
-        perigonKey: selectedPerigonKey?.token ?? null,
         getSelectedTools: () => selectedToolNamesRef.current,
-        onUnauthorized: () => void invalidate(),
+        onUnauthorized: () => void checkPerigonAuthRef.current(),
       }),
-    [secret, selectedPerigonKey?.token, invalidate]
+    []
   );
 
   const { messages, status, error, setMessages, sendMessage, regenerate } =
@@ -71,7 +59,10 @@ export default function ChatPlayground() {
       messages: initialMessages,
     });
 
-  const errorToast = useErrorToast({ error, shouldIgnore: isAuthError });
+  // A failed request, such as one without a valid session, can be sent again.
+  const isIdle = status === "ready" || status === "error";
+
+  const errorToast = useErrorToast({ error });
   const { copiedId, copy } = useClipboard();
   usePersistedMessages(messages);
 
@@ -90,18 +81,15 @@ export default function ChatPlayground() {
   });
 
   const handleSubmit = useCallback(
-    async (event: React.FormEvent<HTMLFormElement>) => {
+    (event: React.FormEvent<HTMLFormElement>) => {
       event.preventDefault();
       const trimmed = input.trim();
-      if (!trimmed || status !== "ready") return;
-
-      const hasApiKeys = await ensureApiKeysLoaded();
-      if (!hasApiKeys) return;
+      if (!trimmed || !isIdle) return;
 
       sendMessage({ text: trimmed });
       setInput("");
     },
-    [input, status, ensureApiKeysLoaded, sendMessage]
+    [input, isIdle, sendMessage]
   );
 
   const handleClear = useCallback(() => {
@@ -109,25 +97,14 @@ export default function ChatPlayground() {
     clearMessagesFromStorage();
   }, [setMessages]);
 
-  const showNoKeyAlert =
-    !isLoadingApiKeys &&
-    !apiKeysError &&
-    hasNoApiKeys &&
-    !selectedPerigonKey;
-
   const canSubmit =
-    status === "ready" &&
-    input.trim().length > 0 &&
-    Boolean(selectedPerigonKey) &&
-    !isLoadingApiKeys;
+    isIdle && input.trim().length > 0 && isPerigonAuthenticated;
 
   const activeToolCount =
     selectedTools.size === 0 ? TOOL_COUNT : selectedTools.size;
 
   return (
     <div className="fixed inset-0 top-12 flex flex-col bg-background">
-      {apiKeysError && <ApiKeysErrorAlert message={apiKeysError} />}
-      {showNoKeyAlert && <NoApiKeyAlert />}
       {errorToast.visible && errorToast.message && (
         <ErrorToast
           message={errorToast.message}

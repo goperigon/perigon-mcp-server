@@ -6,6 +6,7 @@ import {
   ReactNode,
   useRef,
 } from "react";
+import { clearAccessToken, removeLegacyKeyStorage } from "./access-token";
 import { PerigonAuthService, User } from "./perigon-auth-service";
 
 type AuthCheckStatus = 'idle' | 'background-checking' | 'checking' | 'authenticated' | 'unauthenticated';
@@ -18,7 +19,8 @@ interface AuthContextType {
   secret: string | null;
   login: (secret: string) => void;
   invalidate: () => Promise<void>;
-  checkPerigonAuth: (request: Request) => Promise<void>;
+  /** Checks the Perigon session again, and shows the sign-in screen if it has ended. */
+  checkPerigonAuth: () => Promise<void>;
   ensureAuthenticated: () => Promise<boolean>;
 }
 
@@ -44,9 +46,15 @@ export function AuthProvider({ children }: AuthProviderProps) {
       setIsAuthenticated(true);
     }
 
+    removeLegacyKeyStorage();
+
     // Start background authentication check
     startBackgroundAuthCheck();
   }, []);
+
+  useEffect(() => {
+    if (authCheckStatus === 'unauthenticated') clearAccessToken();
+  }, [authCheckStatus]);
 
   const checkPerigonAuth = async () => {
     if (authCheckStatus === 'checking' || authCheckStatus === 'background-checking') return;

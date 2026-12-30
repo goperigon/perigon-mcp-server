@@ -46,6 +46,7 @@ function extractApiErrorMessage(status: number, body: string): string {
  */
 export type ErrorClassification =
   | "plan-restriction"
+  | "read-only-credential"
   | "credits-exhausted"
   | "quota-exceeded"
   | "rate-limited"
@@ -54,6 +55,8 @@ export type ErrorClassification =
   | "unclassified";
 
 const PLAN_RESTRICTION_PATTERN = /not supported by your plan/i;
+// "This API key is read-only. Create a key with write access to make changes."
+const READ_ONLY_PATTERN = /\bis read-only\b/i;
 const CREDITS_EXHAUSTED_CODE = "CREDITS_EXHAUSTED";
 const QUOTA_PATTERNS = [
   /quota/i,
@@ -73,6 +76,7 @@ function classify(
   if (statusCode === 403) {
     if (body.includes(CREDITS_EXHAUSTED_CODE)) return "credits-exhausted";
     if (PLAN_RESTRICTION_PATTERN.test(body)) return "plan-restriction";
+    if (READ_ONLY_PATTERN.test(body)) return "read-only-credential";
     if (QUOTA_PATTERNS.some((p) => p.test(body))) return "quota-exceeded";
     return "plan-restriction";
   }
@@ -101,6 +105,8 @@ function guidanceFor(
   switch (classification) {
     case "plan-restriction":
       return "This API key's plan does not include this parameter or endpoint — do not retry; call get_api_access to see what this key supports, and tell the user clearly that Perigon supports this feature on higher plans (they can upgrade at https://www.perigon.io/account/billing) rather than saying Perigon cannot do it.";
+    case "read-only-credential":
+      return "This connection can only read data — do not retry; tell the user that making changes needs an OAuth sign-in to this MCP server or an API key with write access.";
     case "credits-exhausted": {
       const resetAt = creditsResetAt(body);
       return `This organization is out of credits — do not retry news, stats, or social tools; tell the user clearly that Perigon supports this request once credits are available, that credits reset ${resetAt ? `at ${resetAt}` : "when the next invoice is paid"}, or they can upgrade their plan at https://www.perigon.io/account/billing. get_api_access and the monitor, watchlist, source group, and contact point tools still work.`;

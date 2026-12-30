@@ -2,6 +2,7 @@ import { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import { Perigon } from "../../../lib/perigon";
 import { ToolCallback, ToolDefinition } from "../types";
+import { canUseWriteTools } from "../write-tools";
 import { toolResult } from "../utils/formatting";
 import { createErrorMessage } from "../utils/error-handling";
 import { deriveCapabilities } from "../../capabilities";
@@ -28,6 +29,9 @@ export function getApiAccess(
 
       let output = `<api_access organization_id="${introspection.organizationId}" organization_name="${limits.organizationName}">\n`;
       output += `Scopes: ${introspection.scopes.join(", ") || "none"}\n`;
+      if (introspection.role) {
+        output += `Can change monitors, watchlists and source groups: ${canUseWriteTools(introspection.role) ? "yes" : "no — needs an OAuth sign-in or an API key with write access"}\n`;
+      }
       const credits = limits.credits;
       if (credits) {
         output += `Credits Remaining: ${credits.remaining}${credits.exhausted ? " (exhausted — requests are blocked until credits reset or the plan is upgraded)" : ""}\n`;

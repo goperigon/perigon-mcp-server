@@ -5,16 +5,6 @@ export interface User {
   imageUrl: string | null;
 }
 
-export interface PerigonApiKey {
-  id: string;
-  token: string;
-  name: string;
-  enabled: boolean;
-  createdAt: string;
-  preview: string;
-  organizationId: number;
-}
-
 export class PerigonAuthService {
   public async validatePerigonUser(): Promise<User | null> {
     try {
@@ -35,26 +25,6 @@ export class PerigonAuthService {
     } catch (error) {
       console.error("Error validating Perigon user:", error);
       return null;
-    }
-  }
-
-  public async fetchApiKeys(): Promise<PerigonApiKey[]> {
-    try {
-      const response = await fetch("/v1/perigon-api-keys", {
-        credentials: "include",
-      });
-
-      if (response.ok) {
-        return (await response.json()) as PerigonApiKey[];
-      } else {
-        console.error(
-          `API keys fetch failed: ${response.status} ${response.statusText}`
-        );
-        return [];
-      }
-    } catch (error) {
-      console.error("Error fetching API keys:", error);
-      return [];
     }
   }
 }

@@ -35,10 +35,7 @@ Tool Selection Guide — choose the right tool for each task:
 - **list_monitors / get_monitor**: For discovering monitors and inspecting their configuration before reading output or making changes.
 - **get_monitor_events**: For structured output from EVENT and MENTIONS monitors.
 - **get_monitor_newsletters / get_monitor_summaries**: For briefings and summary history, typically from TOPIC monitors.
-- **create_monitor / update_monitor / set_monitor_status**: For monitor configuration and lifecycle changes. Only mutate when the user explicitly requests it. Create monitors as DRAFT unless activation is explicitly requested, and warn that ARCHIVED cannot be reversed through the public API.
-
-Monitor Safety:
-- update_monitor replaces query, data schema, entity groups, and contact points wholesale when those fields are provided.
+{{writeGuide}}
 
 Chaining entities to IDs:
 - Resolve names to IDs before filtering wherever a tool offers both: search_companies → companyId/companyDomain/companySymbol, search_people → wikidataId (prefer this over personName), search_journalists → journalistIds, search_news_stories → clusterId.
@@ -97,6 +94,14 @@ const KEY_TO_TOKEN: Record<keyof PromptDateContext, string> = {
   oneMonthAgo: "{{oneMonthAgo}}",
 };
 
+const WRITE_GUIDE = `- **create_monitor / update_monitor / set_monitor_status**: For monitor configuration and lifecycle changes. Only mutate when the user explicitly requests it. Create monitors as DRAFT unless activation is explicitly requested, and warn that ARCHIVED cannot be reversed through the public API.
+
+Monitor Safety:
+- update_monitor replaces query, data schema, entity groups, and contact points wholesale when those fields are provided.`;
+
+const READ_ONLY_GUIDE =
+  "- This chat is read-only: it cannot create or change monitors, watchlists, or source groups. If the user asks for that, tell them to do it in the Perigon app, or to connect an MCP client with an OAuth sign-in or an API key that has write access.";
+
 const SOCIAL_TOOL_GUIDES: Record<SocialToolName, string> = {
   search_x_posts:
     "- **search_x_posts**: Public X posts, with X query operators.",
@@ -137,16 +142,20 @@ function buildSocialGuide(socialToolNames: readonly SocialToolName[]): string {
 /**
  * Render the Cerebro system prompt with date placeholders replaced. Pass `now`
  * for deterministic output in tests; otherwise the current time is used.
- * The social research guide is included only for the given social tools.
+ * The social research guide is included only for the given social tools, and
+ * the write tools are described only when `canWrite` is set.
  */
 export function buildSystemPrompt(
   now: Date = new Date(),
-  socialToolNames: readonly SocialToolName[] = []
+  socialToolNames: readonly SocialToolName[] = [],
+  canWrite = true
 ): string {
   const context = buildPromptDateContext(now);
   let prompt = SYSTEM_PROMPT_TEMPLATE;
   for (const key of TEMPLATE_KEYS) {
     prompt = prompt.replaceAll(KEY_TO_TOKEN[key], context[key]);
   }
-  return prompt.replace("{{socialGuide}}", buildSocialGuide(socialToolNames));
+  return prompt
+    .replace("{{writeGuide}}", canWrite ? WRITE_GUIDE : READ_ONLY_GUIDE)
+    .replace("{{socialGuide}}", buildSocialGuide(socialToolNames));
 }

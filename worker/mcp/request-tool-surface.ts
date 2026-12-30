@@ -31,6 +31,7 @@ export function parseMcpToolFilterFromRequest(
 export function resolveAdvertisedNewsToolsForRequest(
   requestUrl: string | URL,
   scopes: Scopes[],
+  canWrite = true,
 ): ToolName[] {
   const { requestedTools, explicitAllTools } =
     parseMcpToolFilterFromRequest(requestUrl);
@@ -38,5 +39,6 @@ export function resolveAdvertisedNewsToolsForRequest(
     scopes,
     requestedTools,
     explicitAllTools,
+    canWrite,
   );
 }

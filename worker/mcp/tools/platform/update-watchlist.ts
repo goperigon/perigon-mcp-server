@@ -61,7 +61,7 @@ export const updateWatchlistTool = {
   name: "update_watchlist",
   title: "Update watchlist",
   description:
-    "Partially update a watchlist. Only provided fields are changed; people/companies arrays are replaced wholesale when provided, not merged. Only use this when the user explicitly asks to modify a watchlist.",
+    "Partially update a watchlist. Only provided fields are changed; people/companies arrays are replaced wholesale when provided, not merged. Only use this when the user explicitly asks to modify a watchlist. Needs an OAuth sign-in or an API key with write access.",
   parameters: updateWatchlistArgs,
   annotations: {
     readOnlyHint: false,

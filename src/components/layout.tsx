@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Settings, MessageSquare } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ThemeToggle } from "./theme-toggle";
-import ApiKeySelector from "./api-key-selector";
+import AccountMenu from "./account-menu";
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -33,7 +33,7 @@ export default function Layout({ children }: LayoutProps) {
               </h1>
             </div>
             <div className="flex items-center space-x-3">
-              <ApiKeySelector />
+              <AccountMenu />
               <nav className="flex space-x-1">
                 <Button
                   variant="ghost"

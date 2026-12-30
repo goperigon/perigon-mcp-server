@@ -30,11 +30,14 @@ import {
   type KnownToolName,
 } from "../mcp/tools/selection";
 import type { SocialToolName } from "../mcp/tools/social";
+import { canUseWriteTools } from "../mcp/tools/write-tools";
 
 const CHAT_MODEL_ID = "claude-opus-4-6";
 const MAX_STEPS = 20;
 const ANTHROPIC_KEY_PREFIX = "sk-ant-";
 const ANTHROPIC_API_KEY_HEADER = "X-Anthropic-API-Key";
+const SIGN_IN_MESSAGE =
+  "Authentication required. Sign in with Perigon, or send your own API keys.";
 
 interface ChatRequestBody {
   messages?: UIMessage[];
@@ -66,25 +69,25 @@ export async function handleChat(
       resolveToolParam(new URL(request.url))
     );
 
-    const apiKeys = await resolveApiKeys(request, env, isAuthenticated);
+    const apiKeys = resolveApiKeys(request, env, isAuthenticated);
     if (apiKeys instanceof Response) return apiKeys;
 
-    const socialToolNames = await resolveChatSocialTools(
+    const toolAccess = await resolveChatToolAccess(
       apiKeys.perigonApiKey,
       requestedTools
     );
 
-    return runChat({ messages, requestedTools, socialToolNames, ...apiKeys });
+    return runChat({ messages, requestedTools, ...toolAccess, ...apiKeys });
   } catch (error) {
     return handleChatError(error);
   }
 }
 
-async function resolveApiKeys(
+function resolveApiKeys(
   request: Request,
   env: Env,
   isAuthenticated: boolean
-): Promise<ApiKeys | Response> {
+): ApiKeys | Response {
   const anthropicApiKey = isAuthenticated
     ? env.ANTHROPIC_API_KEY
     : request.headers.get(ANTHROPIC_API_KEY_HEADER);
@@ -93,7 +96,7 @@ async function resolveApiKeys(
     return handleError(
       isAuthenticated
         ? "Internal server error: Anthropic API key not configured"
-        : "Authentication required. Please sign in with Perigon or provide API keys.",
+        : SIGN_IN_MESSAGE,
       isAuthenticated ? 500 : 401,
       isAuthenticated
         ? "Missing internal Anthropic API key"
@@ -109,30 +112,29 @@ async function resolveApiKeys(
     );
   }
 
-  const perigonApiKey = await resolvePerigonApiKey(request, isAuthenticated);
-  if (!perigonApiKey || perigonApiKey.trim().length === 0) {
-    return handleError(
-      isAuthenticated
-        ? "No Perigon API key available. Please create an API key in your Perigon dashboard."
-        : "Authentication required. Please sign in with Perigon or provide API keys.",
-      isAuthenticated ? 400 : 401,
-      isAuthenticated
-        ? "No Perigon API key available"
-        : "Authentication required"
-    );
+  const perigonApiKey = resolvePerigonApiKey(request);
+  if (!perigonApiKey) {
+    return handleError(SIGN_IN_MESSAGE, 401, "Authentication required");
   }
 
   return { anthropicApiKey, perigonApiKey };
 }
 
+interface ChatToolAccess {
+  socialToolNames: SocialToolName[];
+  canWrite: boolean;
+}
+
 /**
- * Social tools the key's organization can use, narrowed by the request's tool
- * filter. Introspection failures drop social tools rather than the chat.
+ * Social tools the credential's organization can use, narrowed by the request's
+ * tool filter, and whether it can use the write tools. Introspection failures
+ * drop those tools rather than the chat, except for a rejected credential: that
+ * is returned as a 401 so the client can replace an expired access token.
  */
-async function resolveChatSocialTools(
+async function resolveChatToolAccess(
   perigonApiKey: string,
   requestedTools: KnownToolName[] | null
-): Promise<SocialToolName[]> {
+): Promise<ChatToolAccess> {
   try {
     const introspection = await getCachedIntrospection(
       new Perigon(perigonApiKey, DEFAULT_PERIGON_API_URL, () =>
@@ -141,20 +143,23 @@ async function resolveChatSocialTools(
       perigonApiKey,
       DEFAULT_PERIGON_API_URL,
     );
-    return resolveSocialToolsForSession(
-      introspection.socialSources ?? [],
-      requestedTools
-    );
+    return {
+      socialToolNames: resolveSocialToolsForSession(
+        introspection.socialSources ?? [],
+        requestedTools
+      ),
+      canWrite: canUseWriteTools(introspection.role),
+    };
   } catch (error) {
-    console.error("Error introspecting API key for chat social tools:", error);
-    return [];
+    if (error instanceof HttpError && error.statusCode === 401) throw error;
+    console.error("Error introspecting API key for chat tools:", error);
+    return { socialToolNames: [], canWrite: false };
   }
 }
 
-interface RunChatArgs extends ApiKeys {
+interface RunChatArgs extends ApiKeys, ChatToolAccess {
   messages: UIMessage[];
   requestedTools: KnownToolName[] | null;
-  socialToolNames: SocialToolName[];
 }
 
 function runChat({
@@ -163,10 +168,19 @@ function runChat({
   perigonApiKey,
   requestedTools,
   socialToolNames,
+  canWrite,
 }: RunChatArgs): Response {
   const anthropic = createAnthropic({ apiKey: anthropicApiKey });
-  const tools = createAISDKTools(perigonApiKey, requestedTools, socialToolNames);
-  const systemPrompt = resolveSystemPrompt(messages, socialToolNames);
+  const tools = createAISDKTools(
+    perigonApiKey,
+    requestedTools,
+    socialToolNames,
+    canWrite
+  );
+  const systemPrompt = resolveSystemPrompt(messages, {
+    socialToolNames,
+    canWrite,
+  });
 
   const result = streamText({
     model: anthropic(CHAT_MODEL_ID),
@@ -195,10 +209,12 @@ function runChat({
  */
 function resolveSystemPrompt(
   messages: UIMessage[],
-  socialToolNames: SocialToolName[]
+  { socialToolNames, canWrite }: ChatToolAccess
 ): string | undefined {
   const hasSystem = messages.some((msg) => msg.role === "system");
-  return hasSystem ? undefined : buildSystemPrompt(new Date(), socialToolNames);
+  return hasSystem
+    ? undefined
+    : buildSystemPrompt(new Date(), socialToolNames, canWrite);
 }
 
 function handleChatError(error: unknown): Response {

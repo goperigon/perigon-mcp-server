@@ -6,8 +6,8 @@ import { afterAll, beforeAll, describe, expect, mock, test } from "bun:test";
 const handlerSpies = {
   handleChat: mock(async () => new Response("chat", { status: 200 })),
   handleMCP: mock(async () => new Response("mcp", { status: 200 })),
-  handlePerigonApiKeys: mock(
-    async () => new Response("api-keys", { status: 200 }),
+  handleAccessToken: mock(
+    async () => new Response("access-token", { status: 200 }),
   ),
   handleTools: mock(async () => new Response("tools", { status: 200 })),
   handleTurnstileAuth: mock(
@@ -228,6 +228,21 @@ describe("worker/index ROUTES", () => {
     expect(res.headers.get("Access-Control-Allow-Origin")).toBeNull();
   });
 
+  test("other origins cannot read the access token", async () => {
+    const res = await worker.fetch(
+      new Request("https://localhost/v1/access-token", {
+        method: "POST",
+        headers: { Origin: "https://perigon.io" },
+      }),
+      fakeEnv,
+      fakeCtx,
+    );
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Access-Control-Allow-Origin")).toBeNull();
+    expect(res.headers.get("Access-Control-Allow-Credentials")).toBeNull();
+  });
+
   test("missing ANTHROPIC_API_KEY → 500 JSON", async () => {
     const errorSpy = mock(() => {});
     const original = console.error;
@@ -348,7 +363,7 @@ describe("worker/index ROUTES", () => {
   test.each([
     ["/v1/auth", "handleTurnstileAuth"],
     ["/v1/validate-user", "handleValidateUser"],
-    ["/v1/perigon-api-keys", "handlePerigonApiKeys"],
+    ["/v1/access-token", "handleAccessToken"],
     ["/v1/api/chat", "handleChat"],
     ["/v1/api/tools", "handleTools"],
   ] as const)("%s → %s", async (path, handlerKey) => {

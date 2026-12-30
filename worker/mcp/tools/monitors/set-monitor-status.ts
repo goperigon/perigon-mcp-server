@@ -44,7 +44,7 @@ export const setMonitorStatusTool = {
   name: "set_monitor_status",
   title: "Set monitor status",
   description:
-    "Activate, pause, or archive a Perigon monitor. ACTIVE starts its processing pipeline, STOPPED pauses it, and ARCHIVED hides it from default lists and cannot be reversed through the public API. Use only when the user explicitly requests the lifecycle change.",
+    "Activate, pause, or archive a Perigon monitor. ACTIVE starts its processing pipeline, STOPPED pauses it, and ARCHIVED hides it from default lists and cannot be reversed through the public API. Use only when the user explicitly requests the lifecycle change. Needs an OAuth sign-in or an API key with write access.",
   parameters: setMonitorStatusArgs,
   annotations: {
     readOnlyHint: false,

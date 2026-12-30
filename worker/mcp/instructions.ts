@@ -25,7 +25,11 @@ import { sourceByIdTool } from "./tools/platform/source-by-id";
 import { topTopicsTool } from "./tools/platform/top-topics";
 import { storyStatsTool } from "./tools/platform/story-stats";
 import { watchlistsTool } from "./tools/platform/watchlists";
+import { createWatchlistTool } from "./tools/platform/create-watchlist";
+import { updateWatchlistTool } from "./tools/platform/update-watchlist";
 import { sourceGroupsTool } from "./tools/platform/source-groups";
+import { createSourceGroupTool } from "./tools/platform/create-source-group";
+import { updateSourceGroupTool } from "./tools/platform/update-source-group";
 import { contactPointsTool } from "./tools/platform/contact-points";
 import { articleRefreshTool } from "./tools/platform/article-refresh";
 import { createWorkspaceTool } from "./tools/signals/create-workspace";
@@ -63,6 +67,7 @@ import {
   youtubeChannelVideosTool,
 } from "./tools/social";
 import { SIGNAL_TOOL_NAMES } from "./tools/selection";
+import { WRITE_TOOL_NAMES } from "./tools/write-tools";
 import { WORKSPACE_DIR, DATA_DIR, OUTPUT_DIR } from "./constants";
 import {
   FIELDS_RESOURCE_URI,
@@ -84,6 +89,8 @@ export interface SessionAccessContext {
   scopes?: readonly Scopes[];
   /** True when the client narrowed tools with `?tools=` or a named profile. */
   filteredByToolSelection?: boolean;
+  /** True when the credential is read-only, so no write tools are registered. */
+  readOnly?: boolean;
 }
 
 const ALL_SOCIAL_SOURCES: readonly { source: SocialSource; label: string }[] = [
@@ -124,6 +131,26 @@ export function buildInstructions(
     return `- ${names.map((n) => `\`${n}\``).join(separator)} — ${text}\n`;
   };
   const hasSignalTools = SIGNAL_TOOL_NAMES.some((n) => activeTools.has(n));
+
+  const monitorWriteTools = [
+    createMonitorTool,
+    updateMonitorTool,
+    setMonitorStatusTool,
+  ];
+  const monitorSummary = monitorWriteTools.some((t) => activeTools.has(t.name))
+    ? "Create, configure, and read output from Perigon monitors."
+    : "Read the configuration and output of Perigon monitors.";
+  const platformWriteTools = [
+    createWatchlistTool,
+    updateWatchlistTool,
+    createSourceGroupTool,
+    updateSourceGroupTool,
+  ];
+  const platformWriteHint = platformWriteTools.some((t) =>
+    activeTools.has(t.name),
+  )
+    ? " (watchlists and source groups also have create/update tools)"
+    : "";
 
   const routerCues = GENERATED_ROUTER_CUES;
 
@@ -180,6 +207,11 @@ Follow pagination tokens with unchanged filters (cursor: X/Reddit/LinkedIn feeds
         `- Unavailable research capabilities: ${missingScopes.join(", ")}.`,
       );
     }
+  }
+  if (accessContext?.readOnly) {
+    unavailableLines.push(
+      "- Changing monitors, watchlists, or source groups: this connection is read-only. It needs an OAuth sign-in or an API key with write access.",
+    );
   }
   if (accessContext?.filteredByToolSelection) {
     unavailableLines.push(
@@ -242,17 +274,17 @@ ${bullet([renderResearchTool], "visualize retrieved evidence with provenance and
 ## Entitlements & Platform
 
 ${bullet([apiAccessTool], "reports scopes, enabled sources, capabilities, and remaining credits or quota.")}\
-${bullet([watchlistsTool, sourceGroupsTool, contactPointsTool, articleRefreshTool], "read platform resources used to scope monitors and searches (watchlists and source groups also have create/update tools).", ", ")}
+${bullet([watchlistsTool, sourceGroupsTool, contactPointsTool, articleRefreshTool], `read platform resources used to scope monitors and searches${platformWriteHint}.`, ", ")}
 ## Monitors
 
-Create, configure, and read output from Perigon monitors. No sandbox workspace required.
+${monitorSummary} No sandbox workspace required.
 
 ${bullet([listMonitorsTool], "discover monitors; pass `status: [\"ACTIVE\"]` for cards with latest activity.")}\
 ${bullet([getMonitorTool], "inspect configuration; schedule hours are local to `timezoneId`.")}\
 ${bullet([getMonitorEventsTool], "structured EVENT/MENTIONS output with extracted schema data, summaries, entities, related articles.")}\
 ${bullet([getMonitorNewslettersTool], "scheduled TOPIC briefings with markdown content and citations.")}\
 ${bullet([getMonitorSummariesTool], "rolling AI-generated summary history.")}\
-${bullet([createMonitorTool, updateMonitorTool, setMonitorStatusTool], "create, edit, and change status. Create as DRAFT unless asked to activate; ARCHIVED cannot be reversed.")}\
+${bullet(monitorWriteTools, "create, edit, and change status. Create as DRAFT unless asked to activate; ARCHIVED cannot be reversed.")}\
 ${signalSection}${unavailableSection}
 ## Rules
 
@@ -289,9 +321,9 @@ export const MCP_INSTRUCTIONS = buildInstructions(
       topEntitiesTool, topPeopleTool, topCompaniesTool, storyStatsTool,
       apiAccessTool, watchlistsTool, sourceGroupsTool, contactPointsTool,
       articleRefreshTool, listMonitorsTool, getMonitorTool, getMonitorEventsTool,
-      getMonitorNewslettersTool, getMonitorSummariesTool, createMonitorTool,
-      updateMonitorTool, setMonitorStatusTool,
+      getMonitorNewslettersTool, getMonitorSummariesTool,
     ].map((t) => t.name),
+    ...WRITE_TOOL_NAMES,
     ...SIGNAL_TOOL_NAMES,
   ]),
 );

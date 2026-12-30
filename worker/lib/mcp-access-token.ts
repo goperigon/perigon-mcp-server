@@ -1,6 +1,9 @@
 const JWT_SEGMENT_COUNT = 3;
 
-/** MCP OAuth access tokens are JWTs (three base64url segments). */
+/**
+ * True for JWTs (three base64url segments): MCP OAuth access tokens, and the
+ * short-lived tokens the Perigon app sends in place of an API key.
+ */
 export function looksLikeMcpAccessToken(token: string): boolean {
   return token.split(".").length === JWT_SEGMENT_COUNT;
 }
@@ -24,7 +27,7 @@ export function mcpAccessTokenExpiryMs(token: string): number | null {
 
 /**
  * Introspection cache TTL for bearer credentials. API keys may reuse cached
- * introspection briefly. MCP OAuth JWTs are not cached so revocation and scope
+ * introspection briefly. JWTs are not cached, so expiry, revocation and scope
  * changes are visible on the next request.
  */
 export function introspectionCacheTtlMs(

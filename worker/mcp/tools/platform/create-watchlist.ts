@@ -61,7 +61,7 @@ export const createWatchlistTool = {
   name: "create_watchlist",
   title: "Create watchlist",
   description:
-    "Create a new watchlist of people and/or companies. Only use this when the user explicitly asks to create a watchlist — do not create one speculatively as part of a search or monitor workflow.",
+    "Create a new watchlist of people and/or companies. Only use this when the user explicitly asks to create a watchlist — do not create one speculatively as part of a search or monitor workflow. Needs an OAuth sign-in or an API key with write access.",
   parameters: createWatchlistArgs,
   annotations: {
     readOnlyHint: false,

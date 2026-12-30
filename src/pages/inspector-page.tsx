@@ -14,7 +14,7 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { Play } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
-import { useApiKeys } from "@/lib/api-keys-context";
+import { fetchWithAccessToken, isSessionEnded } from "@/lib/access-token";
 
 // TODO: proper json schema
 interface ToolParameter {
@@ -39,9 +39,7 @@ interface MCPTool {
 }
 
 export default function InspectorPage() {
-  const { secret, invalidate } = useAuth();
-  const { selectedPerigonKey, hasNoApiKeys, isLoadingApiKeys, apiKeysError } =
-    useApiKeys();
+  const { isPerigonAuthenticated, checkPerigonAuth } = useAuth();
 
   const [selectedTool, setSelectedTool] = useState<string | null>(null);
   const [toolParams, setToolParams] = useState<Record<string, any>>({});
@@ -52,28 +50,38 @@ export default function InspectorPage() {
   const [isExecuting, setIsExecuting] = useState(false);
 
   const [tools, setTools] = useState<MCPTool[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  // The list depends on what the signed-in user can access.
   useEffect(() => {
+    if (!isPerigonAuthenticated) return;
+
+    let isCurrent = true;
     const fetchTools = async () => {
       setLoading(true);
       setError(null);
       try {
-        const response = await fetch("/v1/api/tools");
+        const response = await fetchWithAccessToken("/v1/api/tools");
         if (!response.ok) {
           throw new Error(`Failed to fetch tools: ${response.statusText}`);
         }
         const data = (await response.json()) as { tools: MCPTool[] };
-        setTools(data.tools || []);
+        if (isCurrent) setTools(data.tools || []);
       } catch (err) {
+        if (!isCurrent) return;
+        if (isSessionEnded(err)) void checkPerigonAuth();
         setError(err instanceof Error ? err.message : "Failed to fetch tools");
       } finally {
-        setLoading(false);
+        if (isCurrent) setLoading(false);
       }
     };
     fetchTools();
-  }, []);
+    return () => {
+      isCurrent = false;
+    };
+    // `checkPerigonAuth` changes on every render, so listing it would refetch in a loop.
+  }, [isPerigonAuthenticated]);
 
   const getDefaultParams = (
     properties: Record<string, ToolParameter>
@@ -95,42 +103,28 @@ export default function InspectorPage() {
     setIsExecuting(true);
     setExecutionResult(null);
     try {
-      // Build headers object
-      const headers: Record<string, string> = {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${secret}`,
-      };
-
-      // Only add Perigon API key header if we have a valid key
-      if (selectedPerigonKey?.token) {
-        headers["X-Perigon-API-Key"] = selectedPerigonKey.token;
-      }
-
-      const response = await fetch("/v1/api/tools", {
+      const response = await fetchWithAccessToken("/v1/api/tools", {
         method: "POST",
-        headers,
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           tool: selectedTool,
           args: toolParams,
         }),
       });
       if (!response.ok) {
-        if (response.status === 401) {
-          invalidate();
-          return;
-        }
         throw new Error(`Failed to execute tool: ${response.statusText}`);
       }
       const data = (await response.json()) as { result: string };
       setExecutionResult(data.result);
     } catch (err) {
+      if (isSessionEnded(err)) void checkPerigonAuth();
       setExecutionResult(
         err instanceof Error ? err.message : "Failed to execute tool"
       );
     } finally {
       setIsExecuting(false);
     }
-  }, [selectedTool, toolParams, selectedPerigonKey, invalidate, secret]);
+  }, [selectedTool, toolParams, checkPerigonAuth]);
 
   const selectedToolData = tools.find((tool) => tool.name === selectedTool);
 
@@ -236,27 +230,6 @@ export default function InspectorPage() {
 
   return (
     <div className="max-w-full mx-auto px-4 sm:px-6 lg:px-8 py-4 h-full bg-background">
-      {apiKeysError && (
-        <Card className="mb-4 border-red-500/20 bg-red-500/10">
-          <CardContent className="py-3 px-4">
-            <div className="font-mono text-sm text-red-700 dark:text-red-300">
-              <strong>API Key Error:</strong> {apiKeysError}
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {!isLoadingApiKeys && !apiKeysError && hasNoApiKeys && (
-        <Card className="mb-4 border-yellow-500/20 bg-yellow-500/10">
-          <CardContent className="py-3 px-4">
-            <div className="font-mono text-sm text-yellow-700 dark:text-yellow-300">
-              <strong>No API Key Selected:</strong> Please select a Perigon API
-              key from the dropdown in the header to use the inspector tools.
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-2 lg:gap-4 h-full">
         {/* Tools List - Mobile Dropdown */}
         <div className="lg:hidden flex flex-col h-full min-h-0">
@@ -521,9 +494,7 @@ export default function InspectorPage() {
                   </div>
                   <Button
                     onClick={handleExecuteTool}
-                    disabled={
-                      isExecuting || !selectedPerigonKey || isLoadingApiKeys
-                    }
+                    disabled={isExecuting || !isPerigonAuthenticated}
                     className="hidden sm:flex font-mono text-xs h-8 sm:h-4 px-3 sm:px-2"
                     size="sm"
                     variant="ghost"
