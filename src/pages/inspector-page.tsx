@@ -70,6 +70,7 @@ export default function InspectorPage() {
         if (isCurrent) setTools(data.tools || []);
       } catch (err) {
         if (!isCurrent) return;
+        if (isSessionEnded(err)) void checkPerigonAuth();
         setError(err instanceof Error ? err.message : "Failed to fetch tools");
       } finally {
         if (isCurrent) setLoading(false);
@@ -79,6 +80,7 @@ export default function InspectorPage() {
     return () => {
       isCurrent = false;
     };
+    // `checkPerigonAuth` changes on every render, so listing it would refetch in a loop.
   }, [isPerigonAuthenticated]);
 
   const getDefaultParams = (
