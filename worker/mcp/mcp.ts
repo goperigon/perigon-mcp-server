@@ -1,7 +1,7 @@
 import { registerWidgets } from "./apps/register-widgets";
 import { McpAgent } from "agents/mcp";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { Scopes, SocialSource } from "../types/types";
+import { Scopes, SocialSource, type ApiKeyRole } from "../types/types";
 import {
   TOOL_DEFINITIONS,
   createMonitorToolForSources,
@@ -12,6 +12,7 @@ import {
 import { Perigon } from "../lib/perigon";
 import { buildMcpTelemetryHeaders } from "../lib/telemetry-headers";
 import { SIGNAL_TOOL_NAMES } from "./tools/selection";
+import { canUseWriteTools } from "./tools/write-tools";
 import {
   resolveNewsToolsForSession,
   resolveSocialToolsForSession,
@@ -50,6 +51,8 @@ export type Props = {
   scopes: Scopes[];
   /** Social sources the organization can use; gates the social tools. */
   socialSources: SocialSource[];
+  /** The credential's role; `READ` hides the write tools. Absent when the API doesn't report one. */
+  role?: ApiKeyRole;
   requestedTools: string[] | null;
   /** When true, `?tools=all` — default scope tools plus opt-in catalogue tools. */
   explicitAllTools: boolean;
@@ -70,13 +73,15 @@ export class PerigonMCP extends McpAgent<Env, unknown, Props> {
   private readonly registeredToolNames = new Set<string>();
 
   async init() {
-    const { scopes, socialSources, requestedTools, explicitAllTools } =
+    const { scopes, socialSources, role, requestedTools, explicitAllTools } =
       this.props!;
+    const canWrite = canUseWriteTools(role);
 
     const activeNewsTools = resolveNewsToolsForSession(
       scopes,
       requestedTools,
       explicitAllTools,
+      canWrite,
     );
     // `socialSources` is absent on props persisted before it existed.
     const activeSocialTools = resolveSocialToolsForSession(
@@ -102,6 +107,7 @@ export class PerigonMCP extends McpAgent<Env, unknown, Props> {
           filteredByToolSelection: Boolean(
             requestedTools && requestedTools.length > 0 && !explicitAllTools,
           ),
+          readOnly: !canWrite,
         },
       ),
     });

@@ -233,7 +233,7 @@ export const updateMonitorTool = {
   name: "update_monitor",
   title: "Update monitor",
   description:
-    "Edit an existing Perigon monitor by UUID only at the user's request. Provide at least one change. Omitted fields remain unchanged. Supplied queries, schema, schedule, entity groups, and contact points replace their previous values in full. Changes to an active monitor can affect future processing and notification recipients. Status is unchanged.",
+    "Edit an existing Perigon monitor by UUID only at the user's request. Provide at least one change. Omitted fields remain unchanged. Supplied queries, schema, schedule, entity groups, and contact points replace their previous values in full. Changes to an active monitor can affect future processing and notification recipients. Status is unchanged. Needs an OAuth sign-in or an API key with write access.",
   parameters: updateMonitorArgs,
   annotations: {
     readOnlyHint: false,

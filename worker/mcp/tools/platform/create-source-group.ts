@@ -40,7 +40,7 @@ export const createSourceGroupTool = {
   name: "create_source_group",
   title: "Create source group",
   description:
-    "Create a new custom source group (a curated bundle of publisher domains) usable via the sourceGroup filter. Only use this when the user explicitly asks to create one.",
+    "Create a new custom source group (a curated bundle of publisher domains) usable via the sourceGroup filter. Only use this when the user explicitly asks to create one. Needs an OAuth sign-in or an API key with write access.",
   parameters: createSourceGroupArgs,
   annotations: {
     readOnlyHint: false,

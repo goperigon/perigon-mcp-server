@@ -1,3 +1,4 @@
+export { handleAccessToken } from "./access-token";
 export { handleChat } from "./chat";
 export { handleMCP } from "./mcp";
 export { handleOAuthMetadata, isOAuthMetadataPath } from "./oauth-metadata";
@@ -7,7 +8,6 @@ export {
   isOAuthAuthorizePath,
   proxyOAuthApiRequest,
 } from "./oauth-proxy";
-export { handlePerigonApiKeys } from "./perigon-api-keys";
 export { handleTools } from "./tools";
 export { handleTurnstileAuth } from "./turnstile-auth";
 export { handleValidateUser } from "./validate-user";

@@ -31,6 +31,7 @@ import {
   apiAccessTool,
 } from "./tools";
 import { resolveActiveTools } from "./tools/selection";
+import { isWriteTool } from "./tools/write-tools";
 import {
   SOCIAL_TOOL_NAMES,
   SOCIAL_TOOL_SOURCES,
@@ -52,7 +53,8 @@ export const SCOPE_TO_TOOLS: Partial<Record<Scopes, ToolName[]>> = {
   [Scopes.VECTOR_SEARCH_WIKIPEDIA]: [wikipediaVectorTool.name],
 };
 
-// Monitor creation and editing are available on the default endpoint.
+// Monitor creation and editing are available on the default endpoint, unless
+// the credential is read-only.
 const MONITOR_DEFAULT_TOOL_NAMES = [
   "list_monitors",
   "get_monitor",
@@ -120,16 +122,22 @@ function getAllowedToolsForScopes(scopes: Scopes[]): ToolName[] {
 /**
  * Resolves the news/stats/monitor/platform tool set to register for a
  * session, given its scopes and the raw `?tools=` request (already expanded
- * from any named profile alias by `parseRequestedTools`).
+ * from any named profile alias by `parseRequestedTools`). Without `canWrite`,
+ * write tools are dropped even when requested by name, like any other tool the
+ * credential cannot use.
  */
 export function resolveNewsToolsForSession(
   scopes: Scopes[],
   requestedTools: string[] | null,
   explicitAllTools = false,
+  canWrite = true,
 ): ToolName[] {
-  const allowedNewsTools = getAllowedToolsForScopes(scopes);
+  const withPermittedTools = (names: readonly ToolName[]): ToolName[] =>
+    names.filter((name) => canWrite || !isWriteTool(name));
+  const allowedNewsTools = withPermittedTools(getAllowedToolsForScopes(scopes));
+  const optInTools = withPermittedTools(OPT_IN_TOOL_NAMES);
   if (explicitAllTools) {
-    return [...new Set([...allowedNewsTools, ...OPT_IN_TOOL_NAMES])];
+    return [...new Set([...allowedNewsTools, ...optInTools])];
   }
   if (!requestedTools || requestedTools.length === 0) return allowedNewsTools;
   // Opt-in tools are never part of the unfiltered default, but an explicit
@@ -137,7 +145,7 @@ export function resolveNewsToolsForSession(
   // restriction of their own — only widen the candidate pool here, where a
   // filter is actually present.
   return resolveActiveTools(
-    [...allowedNewsTools, ...OPT_IN_TOOL_NAMES],
+    [...allowedNewsTools, ...optInTools],
     requestedTools,
   );
 }

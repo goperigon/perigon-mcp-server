@@ -41,7 +41,7 @@ DO NOT needlessly build the app for no reason
 ## Adding or changing a tool
 `test/unit/mcp/tool-catalog.test.ts` fails until the in-repo items are done.
 1. Register it in `TOOL_DEFINITIONS` (`worker/mcp/tools/index.ts`) or `SOCIAL_TOOL_DEFINITIONS` (`worker/mcp/tools/social/index.ts`).
-2. Give it exactly one session tier in `worker/mcp/tool-registration.ts`: always-on default, `SCOPE_TO_TOOLS`, or `OPT_IN_TOOL_NAMES`. Add it to a profile in `worker/mcp/tools/selection.ts` if one fits.
+2. Give it exactly one session tier in `worker/mcp/tool-registration.ts`: always-on default, `SCOPE_TO_TOOLS`, or `OPT_IN_TOOL_NAMES`. Add it to a profile in `worker/mcp/tools/selection.ts` if one fits. If it changes data through the Perigon API, also add it to `WRITE_TOOL_NAMES` (`worker/mcp/tools/write-tools.ts`) so read-only credentials don't see it.
 3. Add a README row under Tools with the matching Availability (`Default`, ``Scope: `X` ``, `Opt-in`, or ``Social: `X` ``).
 4. Add a playground entry to `MCP_TOOLS` in `src/lib/mcp-tools.ts` (registry tools only, not social).
 5. Add or update its bullet in `worker/mcp/instructions.ts`, and only reference tools that are active in the session.

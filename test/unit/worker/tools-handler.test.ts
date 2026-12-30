@@ -14,6 +14,7 @@ import {
   HttpError,
 } from "../../../worker/types/types";
 import { SOCIAL_TOOL_NAMES } from "../../../worker/mcp/tools/social";
+import { WRITE_TOOL_NAMES } from "../../../worker/mcp/tools/write-tools";
 import {
   installFetchMock,
   jsonResponse,
@@ -104,6 +105,31 @@ describe("handleTools GET", () => {
     expect(body.socialSources).toEqual(["REDDIT"]);
   });
 
+  async function listedNames(apiKey?: string): Promise<string[]> {
+    const response = await handleTools(listRequest(apiKey), env);
+    const body = (await response.json()) as ToolsListBody;
+    return body.tools.map((tool) => tool.name);
+  }
+
+  test("hides exactly the write tools from a read-only access token", async () => {
+    const all = await listedNames();
+
+    introspectionResult = { scopes: [], organizationId: 1, role: "READ" };
+    const readOnly = await listedNames("header.payload.signature");
+
+    expect(all.filter((name) => !readOnly.includes(name)).sort()).toEqual(
+      [...WRITE_TOOL_NAMES].sort(),
+    );
+  });
+
+  test("lists the write tools for a WRITE key and when the API reports no role", async () => {
+    const all = await listedNames();
+
+    expect(await listedNames("tools-key-no-role")).toEqual(all);
+    introspectionResult = { scopes: [], organizationId: 1, role: "WRITE" };
+    expect(await listedNames("tools-key-write")).toEqual(all);
+  });
+
   test("keeps the list and reports null when introspection fails", async () => {
     introspectionResult = new HttpError(401, "invalid api key");
     const errorSpy = mock(() => {});
@@ -115,6 +141,9 @@ describe("handleTools GET", () => {
       expect(response.status).toBe(200);
       expect(body.tools.length).toBeGreaterThan(0);
       expect(body.socialSources).toBeNull();
+      expect(body.tools.map((tool) => tool.name)).not.toContain(
+        "create_monitor",
+      );
     } finally {
       console.error = original;
     }
@@ -122,16 +151,49 @@ describe("handleTools GET", () => {
 });
 
 describe("handleTools POST", () => {
-  function runRequest(tool: string, args: unknown): Request {
+  function runRequest(
+    tool: string,
+    args: unknown,
+    apiKey: string | null = "tools-key-run",
+  ): Request {
+    const headers = new Headers({ "Content-Type": "application/json" });
+    if (apiKey) headers.set("X-Perigon-API-Key", apiKey);
     return new Request("https://mcp.perigon.io/v1/api/tools", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Perigon-API-Key": "tools-key-run",
-      },
+      headers,
       body: JSON.stringify({ tool, args }),
     });
   }
+
+  test("asks the caller to sign in when no credential is sent", async () => {
+    const response = await handleTools(
+      runRequest("search_people", { name: "Ada" }, null),
+      env,
+    );
+    expect(response.status).toBe(401);
+    const body = (await response.json()) as { error: string };
+    expect(body.error).toContain("Sign in with Perigon");
+    expect(body.error).not.toMatch(/create|select/i);
+  });
+
+  test("returns 401 for an expired access token so the client can replace it", async () => {
+    introspectionResult = new HttpError(401, "Access token has expired.");
+    const response = await handleTools(
+      runRequest("search_people", { name: "Ada" }, "expired.access.token"),
+      env,
+    );
+    expect(response.status).toBe(401);
+  });
+
+  test("refuses a write tool for a read-only access token", async () => {
+    introspectionResult = { scopes: [], organizationId: 1, role: "READ" };
+    // The default test fetch throws, so reaching the API would not return 403.
+    const response = await handleTools(
+      runRequest("create_watchlist", { name: "Mine" }, "read.access.token"),
+      env,
+    );
+    expect(response.status).toBe(403);
+  });
 
   test("resolves social tools for execution", async () => {
     installFetchMock((input) =>

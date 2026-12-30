@@ -1,3 +1,5 @@
+import { isWriteTool } from "../../worker/mcp/tools/write-tools";
+
 export type McpToolCategory =
   | "search"
   | "stats"
@@ -405,9 +407,12 @@ export const MCP_TOOLS: McpToolMeta[] = [
   },
 ];
 
-export const ALL_TOOL_NAMES: string[] = MCP_TOOLS.map((t) => t.name);
+/** Tools the chat can use. Its access token is read-only, so write tools are left out. */
+const CHAT_TOOLS = MCP_TOOLS.filter((t) => !isWriteTool(t.name));
 
-export const TOOL_COUNT = MCP_TOOLS.length;
+export const ALL_TOOL_NAMES: string[] = CHAT_TOOLS.map((t) => t.name);
+
+export const TOOL_COUNT = CHAT_TOOLS.length;
 
 export const CATEGORY_LABELS: Record<McpToolCategory, string> = {
   search: "Search Tools",
@@ -420,5 +425,5 @@ export const CATEGORY_LABELS: Record<McpToolCategory, string> = {
 };
 
 export function getToolsByCategory(category: McpToolCategory): McpToolMeta[] {
-  return MCP_TOOLS.filter((t) => t.category === category);
+  return CHAT_TOOLS.filter((t) => t.category === category);
 }

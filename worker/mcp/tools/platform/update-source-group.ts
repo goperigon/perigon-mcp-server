@@ -43,7 +43,7 @@ export const updateSourceGroupTool = {
   name: "update_source_group",
   title: "Update source group",
   description:
-    "Partially update a source group. Only provided fields are changed; the domains array is replaced wholesale when provided, not merged. Only use this when the user explicitly asks to modify a source group.",
+    "Partially update a source group. Only provided fields are changed; the domains array is replaced wholesale when provided, not merged. Only use this when the user explicitly asks to modify a source group. Needs an OAuth sign-in or an API key with write access.",
   parameters: updateSourceGroupArgs,
   annotations: {
     readOnlyHint: false,

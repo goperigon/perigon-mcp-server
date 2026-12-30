@@ -1,10 +1,14 @@
 import { zodToJsonSchema } from "zod-to-json-schema";
-import { HttpError, type SocialSource } from "../types/types";
+import {
+  type ApiKeyRole,
+  type AuthIntrospectionResponse,
+  HttpError,
+  type SocialSource,
+} from "../types/types";
 import { Perigon } from "../lib/perigon";
 import { handleError } from "../lib/handle-error";
 import { getCachedIntrospection } from "../lib/introspection-cache";
 import { DEFAULT_PERIGON_API_URL } from "../lib/mcp-env";
-import { validatePerigonAuth } from "../lib/perigon-auth";
 import { resolvePerigonApiKey } from "../lib/resolve-perigon-api-key";
 import { TOOL_DEFINITIONS } from "../mcp/tools";
 import {
@@ -14,6 +18,7 @@ import {
   type SocialToolName,
 } from "../mcp/tools/social";
 import type { ToolDefinition } from "../mcp/tools/types";
+import { canUseWriteTools, isWriteTool } from "../mcp/tools/write-tools";
 import { convertMCPResult } from "../mcp/ai-sdk-adapter";
 import {
   buildMcpTelemetryHeaders,
@@ -29,7 +34,8 @@ interface ToolInvocationBody {
  * GET — list every available tool with its name, description, and JSON-schema
  * arguments. Social tools carry the `socialSource` they need; when the request
  * sends `X-Perigon-API-Key`, `socialSources` reports that key's sources (`null`
- * when unknown) so the playground can lock tools the key cannot use.
+ * when unknown) so the playground can lock tools the key cannot use, and the
+ * write tools are left out unless the key can use them.
  * POST — execute a tool by name with the given args.
  */
 export async function handleTools(
@@ -48,11 +54,15 @@ export async function handleTools(
 }
 
 async function listTools(request: Request): Promise<Response> {
-  const newsTools = Object.entries(TOOL_DEFINITIONS).map(([name, def]) => ({
-    name,
-    description: def.description,
-    args: zodToJsonSchema(def.parameters),
-  }));
+  const { socialSources, canWrite } = await resolveListAccess(request);
+
+  const newsTools = Object.entries(TOOL_DEFINITIONS)
+    .filter(([name]) => canWrite || !isWriteTool(name))
+    .map(([name, def]) => ({
+      name,
+      description: def.description,
+      args: zodToJsonSchema(def.parameters),
+    }));
   const socialTools = SOCIAL_TOOL_NAMES.map((name) => {
     const def = SOCIAL_TOOL_DEFINITIONS[name];
     return {
@@ -63,33 +73,57 @@ async function listTools(request: Request): Promise<Response> {
     };
   });
 
-  const socialSources = await resolveSocialSources(request);
-
   return Response.json({
     tools: [...newsTools, ...socialTools],
     socialSources,
   });
 }
 
-/** The request key's social sources, or `null` without a key or on failure. */
-async function resolveSocialSources(
-  request: Request
-): Promise<SocialSource[] | null> {
-  const apiKey = await resolvePerigonApiKey(request, false);
-  if (!apiKey) return null;
+function introspect(apiKey: string): Promise<AuthIntrospectionResponse> {
+  return getCachedIntrospection(
+    new Perigon(apiKey, DEFAULT_PERIGON_API_URL, () =>
+      buildMcpTelemetryHeaders({ clientInfo: PLAYGROUND_MCP_CLIENT }),
+    ),
+    apiKey,
+    DEFAULT_PERIGON_API_URL,
+  );
+}
+
+interface ToolListAccess {
+  /** `null` without a key or when introspection fails. */
+  socialSources: SocialSource[] | null;
+  canWrite: boolean;
+}
+
+async function resolveListAccess(request: Request): Promise<ToolListAccess> {
+  const apiKey = resolvePerigonApiKey(request);
+  // Signed-out visitors browse the full catalogue.
+  if (!apiKey) return { socialSources: null, canWrite: true };
 
   try {
-    const introspection = await getCachedIntrospection(
-      new Perigon(apiKey, DEFAULT_PERIGON_API_URL, () =>
-        buildMcpTelemetryHeaders({ clientInfo: PLAYGROUND_MCP_CLIENT }),
-      ),
-      apiKey,
-      DEFAULT_PERIGON_API_URL,
-    );
-    return introspection.socialSources ?? [];
+    const { socialSources, role } = await introspect(apiKey);
+    return {
+      socialSources: socialSources ?? [],
+      canWrite: canUseWriteTools(role),
+    };
   } catch (error) {
     console.error("Error introspecting API key for tool list:", error);
-    return null;
+    return { socialSources: null, canWrite: false };
+  }
+}
+
+/**
+ * The key's role, or `undefined` when unknown. Tool handlers turn upstream
+ * errors into text, so a rejected key is thrown from here instead: the 401
+ * tells the client to replace an expired access token.
+ */
+async function resolveRole(apiKey: string): Promise<ApiKeyRole | undefined> {
+  try {
+    return (await introspect(apiKey)).role;
+  } catch (error) {
+    if (error instanceof HttpError && error.statusCode === 401) throw error;
+    console.error("Error introspecting API key for tool execution:", error);
+    return undefined;
   }
 }
 
@@ -116,11 +150,13 @@ async function executeTool(request: Request): Promise<Response> {
       return new Response("Tool not found", { status: 404 });
     }
 
-    const isAuthenticated = await validatePerigonAuth(request);
-    const perigonApiKey = await resolvePerigonApiKey(request, isAuthenticated);
-
+    const perigonApiKey = resolvePerigonApiKey(request);
     if (!perigonApiKey) {
-      return missingApiKeyResponse(isAuthenticated);
+      return handleError(
+        "Authentication required. Sign in with Perigon, or send an API key.",
+        401,
+        "Authentication required"
+      );
     }
 
     let validatedArgs: unknown;
@@ -132,6 +168,15 @@ async function executeTool(request: Request): Promise<Response> {
         "Invalid Arguments",
         400,
         error instanceof Error ? error.message : String(error)
+      );
+    }
+
+    const role = await resolveRole(perigonApiKey);
+    if (isWriteTool(toolName) && !canUseWriteTools(role)) {
+      return handleError(
+        "This tool changes data, and your access here is read-only. Use an MCP client with an OAuth sign-in or an API key with write access.",
+        403,
+        "Write access required"
       );
     }
 
@@ -156,19 +201,4 @@ async function executeTool(request: Request): Promise<Response> {
       error instanceof Error ? error.message : String(error)
     );
   }
-}
-
-function missingApiKeyResponse(isAuthenticated: boolean): Response {
-  if (!isAuthenticated) {
-    return handleError(
-      "Authentication required. Please sign in with Perigon or provide a valid API key.",
-      401,
-      "Authentication required"
-    );
-  }
-  return handleError(
-    "No Perigon API key available. Please create an API key in your Perigon dashboard or select one from the dropdown.",
-    400,
-    "No Perigon API key available"
-  );
 }

@@ -28,7 +28,7 @@ export default function PerigonLogin() {
               </li>
               <li>• AI chat playground with the available tools</li>
               <li>• Secure single sign-on with your Perigon account</li>
-              <li>• Seamless access to your existing Perigon API keys</li>
+              <li>• Access through your account, with no API key needed</li>
             </ul>
           </div>
 

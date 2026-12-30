@@ -88,6 +88,18 @@ describe("createErrorMessage classification guidance", () => {
     expect(msg).toContain("https://www.perigon.io/account/billing");
   });
 
+  test("403 for a read-only key asks for write access, not a plan upgrade", async () => {
+    const body = JSON.stringify({
+      status: 403,
+      message:
+        "This API key is read-only. Create a key with write access to make changes.",
+    });
+    const msg = await createErrorMessage(new HttpError(403, body));
+    expect(msg).toContain("do not retry");
+    expect(msg).toContain("OAuth sign-in");
+    expect(msg).not.toContain("billing");
+  });
+
   test("403 with quota phrasing appends quota guidance instead of plan guidance", async () => {
     const body = JSON.stringify({
       status: 403,

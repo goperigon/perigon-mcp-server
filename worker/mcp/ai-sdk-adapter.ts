@@ -9,6 +9,7 @@ import {
 } from "../lib/telemetry-headers";
 import { resolveActiveTools } from "./tools/selection";
 import { SOCIAL_TOOL_DEFINITIONS, type SocialToolName } from "./tools/social";
+import { isWriteTool } from "./tools/write-tools";
 import type { ToolDefinition } from "./tools/types";
 import type { ResultsViewPayload } from "./tools/utils/results-view";
 
@@ -59,16 +60,24 @@ export function convertMCPToolOutput(
  *   or omitted, all tools in the registry are included (existing behavior).
  * @param socialToolNames - Social tools to add, already resolved against the
  *   key's social sources and the request filter.
+ * @param canWrite - Whether to include the write tools. Without it they are
+ *   left out even when requested.
  */
 export function createAISDKTools(
   apiKey: string,
   requestedTools?: string[] | null,
-  socialToolNames: readonly SocialToolName[] = []
+  socialToolNames: readonly SocialToolName[] = [],
+  canWrite = true
 ) {
   const tools: Record<string, any> = {};
 
-  const allToolNames = Object.keys(TOOL_DEFINITIONS) as ToolName[];
-  const activeToolNames = resolveActiveTools(allToolNames, requestedTools ?? null);
+  const allowedToolNames = (Object.keys(TOOL_DEFINITIONS) as ToolName[]).filter(
+    (name) => canWrite || !isWriteTool(name)
+  );
+  const activeToolNames = resolveActiveTools(
+    allowedToolNames,
+    requestedTools ?? null
+  );
   const activeDefinitions: [string, ToolDefinition][] = [
     ...activeToolNames.map(
       (name): [string, ToolDefinition] => [name, TOOL_DEFINITIONS[name]]

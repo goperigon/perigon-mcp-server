@@ -77,7 +77,7 @@ export const contactPointsTool = {
   name: "contact_points",
   title: "List or get contact points",
   description:
-    "List or get by UUID the organization's contact points (delivery channels used by monitor notifications — email or webhook). Read-only; use this to find a contactPointId before wiring it into create_monitor/update_monitor.",
+    "List or get by UUID the organization's contact points (delivery channels used by monitor notifications — email or webhook). Read-only; use this to find the contactPointId a monitor should notify.",
   parameters: contactPointsArgs,
   annotations: {
     readOnlyHint: true,

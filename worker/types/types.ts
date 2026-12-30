@@ -28,6 +28,9 @@ export class HttpError extends Error {
   }
 }
 
+/** Mirrors `ApiKey.Role` (business-api-server). `WRITE` includes everything `READ` can do. */
+export type ApiKeyRole = "READ" | "WRITE";
+
 /**
  * Response from auth introspection endpoint
  */
@@ -36,6 +39,12 @@ export interface AuthIntrospectionResponse {
   organizationId: number;
   /** Social sources the org's plans allow through `/v1/social/*`. Absent on API versions that predate it. */
   socialSources?: SocialSource[];
+  /**
+   * Whether the credential can make changes: an API key's own role, `WRITE` for
+   * MCP OAuth sign-ins, `READ` for in-app access tokens. Absent on API versions
+   * that predate it.
+   */
+  role?: ApiKeyRole;
 }
 
 /**

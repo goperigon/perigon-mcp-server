@@ -12,7 +12,7 @@ import { buildMcpTelemetryHeaders } from "../lib/telemetry-headers";
 const SSE_PATHS = ["/v1/sse", "/v1/sse/message"] as const;
 const STREAMABLE_PATH = "/v1/mcp";
 const API_KEY_HELP =
-  "Sign in with your Perigon account via OAuth, or create a free account and copy a key from https://perigon.io/dev/keys, then send it as Authorization: Bearer <key>.";
+  "Sign in with your Perigon account via OAuth. For scripts, send an API key as Authorization: Bearer <key> instead (manage keys at https://perigon.io/dev/keys).";
 
 /**
  * Authenticates the MCP request via the `Authorization: Bearer <key>` header
@@ -94,6 +94,7 @@ async function loadMcpProps(
     perigonApiUrl,
     scopes: apiKeyDetails.scopes,
     socialSources: apiKeyDetails.socialSources ?? [],
+    role: apiKeyDetails.role,
     organizationId: apiKeyDetails.organizationId,
     requestedTools,
     explicitAllTools,

@@ -1,10 +1,10 @@
 import { PerigonMCP } from "./mcp/mcp";
 import {
+  handleAccessToken,
   handleChat,
   handleMCP,
   handleOAuthMetadata,
   handleOAuthAuthorizeRedirect,
-  handlePerigonApiKeys,
   isOAuthApiProxyPath,
   isOAuthAuthorizePath,
   proxyOAuthApiRequest,
@@ -32,7 +32,7 @@ type RouteHandler = (
 const ROUTES: Record<string, RouteHandler> = {
   "/v1/auth": handleTurnstileAuth,
   "/v1/validate-user": handleValidateUser,
-  "/v1/perigon-api-keys": handlePerigonApiKeys,
+  "/v1/access-token": handleAccessToken,
   "/v1/api/chat": handleChat,
   "/v1/api/tools": handleTools,
   "/v1/sse": handleMCP,
