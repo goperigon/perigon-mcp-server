@@ -43,6 +43,10 @@
   },
   "observability": {
     "enabled": true,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": false,
+    },
   },
   "vars": {
     "ENVIRONMENT": "development",
@@ -87,6 +91,10 @@
       ],
       "observability": {
         "enabled": true,
+        "logs": {
+          "enabled": true,
+          "invocation_logs": false,
+        },
       },
       "upload_source_maps": true,
       "workers_dev": false,
