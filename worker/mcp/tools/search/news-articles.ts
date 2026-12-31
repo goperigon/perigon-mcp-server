@@ -211,10 +211,74 @@ export const newsArticlesArgs = createBaseSearchArgs().extend({
     .array(z.string())
     .optional()
     .describe("Exact byline text."),
+  bylineQ: createSearchField("author byline").describe(
+    "Boolean/wildcard query on authorsByline (e.g. partial name, desk, or '\"Jane Doe\" OR \"John Smith\"'); use instead of byline for operators/wildcards, or journalistIds when IDs are known.",
+  ),
   author: z
     .array(z.string())
     .optional()
     .describe("Exact author name."),
+  minWordCount: z
+    .number()
+    .int()
+    .min(0)
+    .optional()
+    .describe(
+      "Min English content word count (enContentWordCount); use to exclude short wire briefs/stubs and target in-depth reporting.",
+    ),
+  maxWordCount: z
+    .number()
+    .int()
+    .min(0)
+    .optional()
+    .describe(
+      "Max English content word count (enContentWordCount); use to target short briefs or cap article length.",
+    ),
+  truncateContent: z
+    .number()
+    .int()
+    .min(0)
+    .optional()
+    .describe(
+      "Truncate full article content to N characters (0 = full). Only applies when summarize=false; use to fetch lead/opening text without exhausting context.",
+    ),
+  showHighlighting: z
+    .boolean()
+    .optional()
+    .describe(
+      "Return matched text snippets (highlights) per field; use to see exact query-in-context passages without fetching full content. Required for highlight* options.",
+    ),
+  highlightFragmentSize: z
+    .number()
+    .int()
+    .min(1)
+    .optional()
+    .describe(
+      "Max characters per highlight snippet (default 100). Requires showHighlighting=true.",
+    ),
+  highlightNumFragments: z
+    .number()
+    .int()
+    .min(0)
+    .optional()
+    .describe(
+      "Max highlight snippets per field (0 = full field). Requires showHighlighting=true.",
+    ),
+  highlightPreTag: z
+    .string()
+    .optional()
+    .describe(
+      "Opening tag before highlighted terms (default '<em>'). Requires showHighlighting=true.",
+    ),
+  highlightPostTag: z
+    .string()
+    .optional()
+    .describe(
+      "Closing tag after highlighted terms (default '</em>'). Requires showHighlighting=true.",
+    ),
+  highlightQ: createSearchField("highlighted text").describe(
+    "Separate Boolean query for highlighting (e.g. pull snippets around specific terms on a companyId/topic search without narrowing results). Requires showHighlighting=true.",
+  ),
   linkTo: z
     .string()
     .optional()
@@ -386,7 +450,17 @@ export function searchNewsArticles(
     sourceState,
     sourceCity,
     byline,
+    bylineQ,
     author,
+    minWordCount,
+    maxWordCount,
+    truncateContent,
+    showHighlighting,
+    highlightFragmentSize,
+    highlightNumFragments,
+    highlightPreTag,
+    highlightPostTag,
+    highlightQ,
     linkTo,
     reprintGroupId,
     searchTranslation,
@@ -465,7 +539,17 @@ export function searchNewsArticles(
         sourceState,
         sourceCity,
         byline,
+        bylineQ,
         author,
+        minWordCount,
+        maxWordCount,
+        truncateContent,
+        showHighlighting,
+        highlightFragmentSize,
+        highlightNumFragments,
+        highlightPreTag,
+        highlightPostTag,
+        highlightQ,
         linkTo,
         reprintGroupId,
         searchTranslation,
@@ -558,11 +642,20 @@ export function searchNewsArticles(
           : article.content;
 
         const imageLine = optionalMediaLine("Image URL", article.imageUrl);
+        const highlightEntries = Object.entries(article.highlights ?? {}).filter(
+          ([, frags]) => Array.isArray(frags) && frags.length > 0,
+        );
+        const highlightsBlock =
+          highlightEntries.length > 0
+            ? `\nHighlights:\n${highlightEntries
+                .map(([field, frags]) => `  ${field}: ${frags.join(" ... ")}`)
+                .join("\n")}`
+            : "";
 
         return `<article id="${article.articleId}" title="${article.title}">
 URL: ${article.url}
 Description: ${article.description ?? "N/A"}
-Content: ${bodyText}
+Content: ${bodyText}${highlightsBlock}
 Word Count: ${article.enContentWordCount ?? "N/A"}
 Pub Date: ${article.pubDate} (utc)
 Add Date: ${article.addDate} (utc)
