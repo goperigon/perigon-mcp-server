@@ -437,6 +437,7 @@ export interface ArticleFull {
   locations?: ArticlePlaceRef[] | null;
   links?: string[] | null;
   matchedAuthors?: ArticleAuthorRef[] | null;
+  highlights?: Record<string, string[]> | null;
   [key: string]: unknown;
 }
 

@@ -192,4 +192,99 @@ describe("searchNewsArticles", () => {
       newsArticlesArgs.parse({ negativeSentimentTo: -0.1 })
     ).toThrow();
   });
+
+  test("forwards minWordCount, maxWordCount, bylineQ, and truncateContent", async () => {
+    const perigon = createMockPerigon({
+      searchArticlesFull: async () => articlesFixture,
+    });
+    const handler = searchNewsArticles(perigon);
+
+    const args = newsArticlesArgs.parse({
+      minWordCount: 400,
+      maxWordCount: 2500,
+      bylineQ: "Jane Doe",
+      truncateContent: 500,
+      summarize: false,
+    });
+
+    await handler(args);
+
+    const call = firstCallArgs<any>(perigon.searchArticlesFull);
+    expect(call.minWordCount).toBe(400);
+    expect(call.maxWordCount).toBe(2500);
+    expect(call.bylineQ).toBe("Jane AND Doe");
+    expect(call.truncateContent).toBe(500);
+  });
+
+  test("preserves Boolean syntax in bylineQ and rejects invalid word-count/truncation values", () => {
+    expect(
+      newsArticlesArgs.parse({ bylineQ: '"Jane Doe" OR "John Smith"' }).bylineQ,
+    ).toBe('"Jane Doe" OR "John Smith"');
+
+    expect(() => newsArticlesArgs.parse({ minWordCount: -1 })).toThrow();
+    expect(() => newsArticlesArgs.parse({ minWordCount: 12.5 })).toThrow();
+    expect(() => newsArticlesArgs.parse({ maxWordCount: -5 })).toThrow();
+    expect(() => newsArticlesArgs.parse({ maxWordCount: 1.2 })).toThrow();
+    expect(() => newsArticlesArgs.parse({ truncateContent: -1 })).toThrow();
+    expect(() => newsArticlesArgs.parse({ truncateContent: 10.5 })).toThrow();
+  });
+
+  test("forwards highlight params and renders Highlights when returned", async () => {
+    const perigon = createMockPerigon({
+      searchArticlesFull: async () => ({
+        ...articlesFixture,
+        articles: [
+          {
+            ...articlesFixture.articles[0],
+            highlights: {
+              title: ["<em>Solar</em> breakthrough announced"],
+              content: ["<em>renewable</em> energy grid", "<em>solar</em> storage"],
+            },
+          },
+          articlesFixture.articles[1],
+        ],
+      }),
+    });
+    const handler = searchNewsArticles(perigon);
+
+    const args = newsArticlesArgs.parse({
+      query: "climate change",
+      showHighlighting: true,
+      highlightFragmentSize: 150,
+      highlightNumFragments: 3,
+      highlightPreTag: "<mark>",
+      highlightPostTag: "</mark>",
+      highlightQ: "renewable OR solar",
+    });
+
+    const result = await handler(args);
+
+    const call = firstCallArgs<any>(perigon.searchArticlesFull);
+    expect(call.showHighlighting).toBe(true);
+    expect(call.highlightFragmentSize).toBe(150);
+    expect(call.highlightNumFragments).toBe(3);
+    expect(call.highlightPreTag).toBe("<mark>");
+    expect(call.highlightPostTag).toBe("</mark>");
+    expect(call.highlightQ).toBe("renewable OR solar");
+
+    const text = getText(result);
+    expect(text).toContain("Highlights:\n  title: <em>Solar</em> breakthrough announced");
+    expect(text).toContain("  content: <em>renewable</em> energy grid ... <em>solar</em> storage");
+  });
+
+  test("validates highlight numeric bounds and omits Highlights when absent", async () => {
+    expect(newsArticlesArgs.parse({ highlightQ: "solar wind" }).highlightQ).toBe(
+      "solar AND wind",
+    );
+    expect(() => newsArticlesArgs.parse({ highlightFragmentSize: 0 })).toThrow();
+    expect(() => newsArticlesArgs.parse({ highlightFragmentSize: 10.5 })).toThrow();
+    expect(() => newsArticlesArgs.parse({ highlightNumFragments: -1 })).toThrow();
+    expect(() => newsArticlesArgs.parse({ highlightNumFragments: 1.5 })).toThrow();
+
+    const perigon = createMockPerigon({
+      searchArticlesFull: async () => articlesFixture,
+    });
+    const result = await searchNewsArticles(perigon)(newsArticlesArgs.parse({}));
+    expect(getText(result)).not.toContain("Highlights:");
+  });
 });
